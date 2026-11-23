@@ -9,6 +9,8 @@ import {
   addOrganizationMember,
   completeInspection,
   createAgreement,
+  deleteAgreement,
+  updateAgreement,
   createOrganization,
   createSupportTicket,
   deactivateAccount,
@@ -212,6 +214,57 @@ export function AgreementCreateForm({ tenancies }: { tenancies: NamedRecord[] })
       <Field label="Other terms"><input name="additionalTerms" className={fieldClass} placeholder="Optional" /></Field>
       <Field label="Agreement file"><FilePicker name="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></Field>
       <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Create agreement"}</Button>
+    </form>
+  );
+}
+
+export function AgreementEditForm({ agreements }: { agreements: NamedRecord[] }) {
+  const [state, action, pending] = useActionState(updateAgreement, idleForm);
+  return (
+    <form action={action} className="mb-8 grid gap-3">
+      <h2 className="text-lg font-semibold text-navy">Correct an agreement</h2>
+      <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+      <Field label="Agreement">
+        <select name="id" required className={fieldClass} defaultValue="">
+          <option value="" disabled>Choose an agreement</option>
+          {agreements.map((agreement) => (
+            <option key={agreement.id} value={agreement.id}>
+              {String(agreement.status ?? "")} · ends {String(agreement.expiryDate ?? "")}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="Start"><input name="startDate" type="date" className={fieldClass} /></Field>
+      <Field label="Expiry"><input name="expiryDate" type="date" className={fieldClass} /></Field>
+      <Field label="Monthly rent"><input name="monthlyRent" className={fieldClass} placeholder="Leave blank to keep" /></Field>
+      <Field label="Security deposit"><input name="securityDeposit" className={fieldClass} /></Field>
+      <Field label="Rent due day (1–28)"><input name="rentDueDay" type="number" min={1} max={28} className={fieldClass} /></Field>
+      <Field label="Renewal terms"><input name="renewalTerms" className={fieldClass} /></Field>
+      <Field label="Other terms"><input name="additionalTerms" className={fieldClass} /></Field>
+      <Field label="Replace file"><FilePicker name="file" accept="image/jpeg,image/png,image/webp,application/pdf" /></Field>
+      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save correction"}</Button>
+    </form>
+  );
+}
+
+export function AgreementDeleteForm({ agreements }: { agreements: NamedRecord[] }) {
+  const [state, action, pending] = useActionState(deleteAgreement, idleForm);
+  return (
+    <form action={action} className="mb-8 grid gap-3">
+      <h2 className="text-lg font-semibold text-navy">Remove a mistaken agreement</h2>
+      <p className="text-sm text-muted">A renewal can be removed. The previous version becomes current. The only agreement on an active tenancy stays.</p>
+      <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+      <Field label="Agreement">
+        <select name="id" required className={fieldClass} defaultValue="">
+          <option value="" disabled>Choose an agreement</option>
+          {agreements.map((agreement) => (
+            <option key={agreement.id} value={agreement.id}>
+              {String(agreement.status ?? "")} · ends {String(agreement.expiryDate ?? "")}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Button type="submit" variant="secondary" disabled={pending}>{pending ? "Deleting…" : "Delete agreement"}</Button>
     </form>
   );
 }

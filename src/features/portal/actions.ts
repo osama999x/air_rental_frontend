@@ -821,6 +821,37 @@ export async function createAgreement(_previous: FormState, formData: FormData):
   return { status: "success", message: "Agreement created. The previous version stays in the history when you renew." };
 }
 
+export async function updateAgreement(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const fields = {
+    startDate: text(formData, "startDate") || undefined,
+    expiryDate: text(formData, "expiryDate") || undefined,
+    monthlyRent: text(formData, "monthlyRent") || undefined,
+    securityDeposit: text(formData, "securityDeposit") || undefined,
+    rentDueDay: text(formData, "rentDueDay") || undefined,
+    renewalTerms: text(formData, "renewalTerms") || undefined,
+    additionalTerms: text(formData, "additionalTerms") || undefined,
+  };
+  const file = formData.get("file");
+  const result = file instanceof Blob && file.size > 0
+    ? await portalCall(`/agreements/${id}`, { method: "PATCH", form: agreementForm(fields, file) })
+    : await portalCall(`/agreements/${id}`, {
+        method: "PATCH",
+        body: { ...fields, rentDueDay: fields.rentDueDay ? Number(fields.rentDueDay) : undefined },
+      });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/agreements");
+  return { status: "success", message: "Agreement updated." };
+}
+
+export async function deleteAgreement(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const result = await portalCall(`/agreements/${id}`, { method: "DELETE" });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/agreements");
+  return { status: "success", message: "Agreement deleted. A removed renewal puts the previous version back." };
+}
+
 export async function generateRent(_previous: FormState, formData: FormData): Promise<FormState> {
   const result = await portalCall("/rent/obligations/generate", {
     method: "POST",

@@ -29,6 +29,8 @@ import { readOnboarding, readPortalProfile } from "@/features/portal/session";
 import type { NamedRecord, PortalProfile } from "@/features/portal/types";
 import {
   AgreementCreateForm,
+  AgreementDeleteForm,
+  AgreementEditForm,
   BillPayForm,
   BillProofForm,
   ChatEditForm,
@@ -672,6 +674,8 @@ export async function IdentityScreen() {
 }
 
 export async function AgreementsScreen() {
+  const profile = await readPortalProfile();
+  const canEdit = profile?.activeRole !== "TENANT";
   const tenancies = await portalCall<unknown>("/tenancies?expiringWithinDays=60");
   const allTenancies = await portalCall<unknown>("/tenancies");
   const rows = asList<NamedRecord>(allTenancies.ok ? allTenancies.data : []);
@@ -695,6 +699,8 @@ export async function AgreementsScreen() {
         )) : <li className="text-sm text-muted">No agreement expires in the next two months.</li>}
       </ul>
       <AgreementCreateForm tenancies={rows} />
+      {canEdit ? <AgreementEditForm agreements={agreements} /> : null}
+      {canEdit ? <AgreementDeleteForm agreements={agreements} /> : null}
       <ul className="mb-6 grid gap-2">
         {agreements.map((agreement) => (
           <li key={agreement.id} className="tilt-surface rounded-2xl bg-card px-4 py-3 text-sm">
@@ -939,7 +945,7 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
     portalCall<unknown>("/managers/assignments"),
     portalCall<unknown>("/properties"),
     managerPortal ? portalCall<NamedRecord>("/managers/me") : Promise.resolve(null),
-    managerPortal ? Promise.resolve(null) : portalCall<unknown>("/managers/activity"),
+    portalCall<unknown>("/managers/activity"),
   ]);
   const portal = mine && mine.ok ? mine.data : null;
   const assigned = Array.isArray(portal?.properties) ? portal.properties as NamedRecord[] : [];
@@ -992,8 +998,11 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
           <ul className="mb-6 grid gap-2">
             {asList<NamedRecord>(activity.data).length ? asList<NamedRecord>(activity.data).map((row) => (
               <li key={row.id} className="rounded-2xl bg-card px-4 py-3 text-sm text-navy">
-                {String(row.action ?? "Update")}
-                <span className="mt-1 block text-muted">{String(row.entityType ?? "")} · {String(row.createdAt ?? "")}</span>
+                {labelize(String(row.action ?? "Update"))}
+                <span className="mt-1 block text-muted">
+                  {[row.actorName, row.actorRole, row.propertyCode || row.propertyName].filter(Boolean).map(String).join(" · ") || "Recorded"}
+                  {" · "}{String(row.createdAt ?? "")}
+                </span>
               </li>
             )) : <li className="text-sm text-muted">No manager activity yet.</li>}
           </ul>
