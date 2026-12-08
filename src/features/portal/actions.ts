@@ -242,6 +242,33 @@ export async function updateReminders(_previous: FormState, formData: FormData):
   return { status: "success", message: "Reminder settings saved." };
 }
 
+export async function updateRentReminderSettings(_previous: FormState, formData: FormData): Promise<FormState> {
+  const daysBefore = dayList(formData, "daysBefore");
+  const daysAfter = dayList(formData, "daysAfter");
+  if (!daysBefore.length || !daysAfter.length) {
+    return { status: "error", message: "Enter reminder days as numbers, separated by commas." };
+  }
+  const result = await portalCall("/users/me/reminder-settings", {
+    method: "PATCH",
+    body: {
+      daysBefore,
+      onDueDate: formData.get("onDueDate") === "on",
+      daysAfter,
+      channels: { email: formData.get("email") === "on", push: false },
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/reminders");
+  return { status: "success", message: "Rent reminder defaults saved. New schedules use these days." };
+}
+
+function dayList(formData: FormData, name: string) {
+  return String(formData.get(name) ?? "")
+    .split(",")
+    .map((item) => Number(item.trim()))
+    .filter((item) => Number.isInteger(item) && item >= 0 && item <= 90);
+}
+
 export async function createProperty(_previous: FormState, formData: FormData): Promise<FormState> {
   const result = await portalCall<{ id: string }>("/properties", {
     method: "POST",

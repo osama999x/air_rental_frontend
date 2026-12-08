@@ -67,16 +67,17 @@ import {
   PaymentForm,
   PropertyForm,
   ReminderForm,
+  RentScheduleReminderForm,
   RepairForm,
   SettingsForm,
 } from "../components/work-forms";
 import { money } from "../components/home-screen";
 import { PropertyPhoto } from "../components/loader";
-import { BackLink, Chip, EmptyState, Notice, PageTitle, RecordLink, Screen, labelize, statusTone } from "../components/ui";
+import { BackLink, Chip, EmptyState, MoneyCard, Notice, PageTitle, RecordLink, Screen, StatRow, labelize, statusTone } from "../components/ui";
 
-export async function PropertiesScreen() {
+export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) {
   const profile = await readPortalProfile();
-  const result = await portalCall<unknown>("/properties");
+  const result = await portalCall<unknown>(rentStatus ? `/properties?rentStatus=${encodeURIComponent(rentStatus)}` : "/properties");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   const tenant = profile?.activeRole === "TENANT";
   const me = tenant ? await portalCall<{ tenantProfile?: { category?: string } }>("/users/me") : null;
@@ -100,6 +101,22 @@ export async function PropertiesScreen() {
         }
       />
       {!result.ok ? <Notice message={result.message} /> : null}
+      <div className="mb-4 flex flex-wrap gap-2 text-xs font-semibold">
+        {[
+          ["", "All"],
+          ["DUE", "Rent due"],
+          ["OVERDUE", "Overdue"],
+          ["DUE,OVERDUE", "Due or overdue"],
+        ].map(([value, name]) => (
+          <Link
+            key={name}
+            href={value ? `/portal/properties?rentStatus=${value}` : "/portal/properties"}
+            className={`rounded-full px-3 py-2 ${(rentStatus ?? "") === value ? "bg-accent text-white" : "bg-card text-navy"}`}
+          >
+            {name}
+          </Link>
+        ))}
+      </div>
       {rows.length ? (
         <ul className="grid gap-3">
           {rows.map((property) => (
@@ -115,7 +132,12 @@ export async function PropertiesScreen() {
           ))}
         </ul>
       ) : (
-        <EmptyState title="No properties yet" body="Add a house, apartment, shop, or office. The visible code, such as APT-1, is assigned when it is saved." href="/portal/properties/new" label="Add property" />
+        <EmptyState
+          title={rentStatus ? "No properties in that rent status" : "No properties yet"}
+          body={rentStatus ? "A property appears here when one of its rent records is due or overdue." : "Add a house, apartment, shop, or office. The visible code, such as APT-1, is assigned when it is saved."}
+          href={rentStatus ? undefined : "/portal/properties/new"}
+          label={rentStatus ? undefined : "Add property"}
+        />
       )}
     </Screen>
   );
@@ -249,15 +271,25 @@ export async function PropertyDetailScreen({ id, notice }: { id: string; notice?
 
 export async function RentScreen() {
   await connection();
-  const [rent, properties, tenancies] = await Promise.all([
+  const profile = await readPortalProfile();
+  const today = new Date().toISOString().slice(0, 10);
+  const month = today.slice(0, 7);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const [summary, records, rent, receipts, properties, tenancies] = await Promise.all([
+    portalCall<NamedRecord>(`/rent/summary?month=${month}`),
+    portalCall<unknown>("/rent/records?pageSize=50&sort=dueDate:desc"),
     portalCall<unknown>("/rent/obligations"),
+    portalCall<unknown>("/rent/receipts?pageSize=5"),
     portalCall<unknown>("/properties"),
     portalCall<unknown>("/tenancies"),
   ]);
   const propertiesById = new Map(asList<NamedRecord>(properties.ok ? properties.data : []).map((item) => [item.id, item]));
-  const rows = asList<NamedRecord>(rent.ok ? rent.data : []);
-  const today = new Date().toISOString().slice(0, 10);
-  const monthStart = `${today.slice(0, 8)}01`;
+  const recordRows = records.ok ? asList<NamedRecord>(records.data) : [];
+  const rows = recordRows.length || records.ok ? recordRows : asList<NamedRecord>(rent.ok ? rent.data : []);
+  const tenancyRows = asList<NamedRecord>(tenancies.ok ? tenancies.data : []).filter((item) => item.status === "ACTIVE").slice(0, 6);
+  const schedules = await Promise.all(tenancyRows.map((tenancy) => portalCall<NamedRecord>(`/tenancies/${tenancy.id}/rent-schedule`)));
+  const ownerSummary = summary.ok && summary.data.expected != null;
+  const nextDue = summary.ok && summary.data.nextDue && typeof summary.data.nextDue === "object" ? (summary.data.nextDue as NamedRecord) : null;
   return (
     <Screen>
       <PageTitle
@@ -269,8 +301,44 @@ export async function RentScreen() {
           </a>
         }
       />
-      {!rent.ok ? <Notice message={rent.message} /> : null}
-      <RentGenerateForm tenancies={asList(tenancies.ok ? tenancies.data : [])} />
+      {!records.ok && !rent.ok ? <Notice message={records.message || rent.message} /> : null}
+      {ownerSummary ? (
+        <>
+          <MoneyCard
+            label="Collected this month"
+            amount={money(String(summary.data.collected ?? 0))}
+            detail={`Expected ${money(String(summary.data.expected ?? 0))} · outstanding ${money(String(summary.data.outstanding ?? 0))}`}
+          />
+          <StatRow items={[
+            { label: "Expected", value: money(String(summary.data.expected ?? 0)) },
+            { label: "To review", value: String(Number(summary.data.pendingReviewCount ?? 0)) },
+            { label: "Overdue", value: String(Number(summary.data.overdueCount ?? 0)) },
+          ]} />
+        </>
+      ) : null}
+      {nextDue ? (
+        <div className="mb-4">
+          <RecordLink
+            href={`/portal/rent/${nextDue.id}`}
+            mark="R"
+            title="Next rent due"
+            subtitle={`Due ${String(nextDue.dueDate ?? "")}`}
+            amount={money(String(nextDue.amountRemaining ?? nextDue.amountDue ?? ""))}
+            status={String(nextDue.status ?? "")}
+          />
+        </div>
+      ) : null}
+      {schedules.some((item) => item.ok) ? (
+        <ul className="mb-4 grid gap-3">
+          {schedules.map((item, index) => item.ok ? (
+            <li key={String(item.data.id)} className="rounded-[22px] bg-card p-4 text-sm">
+              <p className="font-semibold text-navy">{money(String(item.data.amount ?? ""))} · due day {String(item.data.dueDay ?? "")}</p>
+              <p className="mt-1 text-muted">Grace {String(item.data.graceDays ?? 0)} days · {String(item.data.startDate ?? "")} to {String(item.data.endDate ?? "open")}</p>
+            </li>
+          ) : <li key={tenancyRows[index]?.id ?? index} className="text-sm text-muted">{item.message}</li>)}
+        </ul>
+      ) : null}
+      {profile?.activeRole === "TENANT" ? null : <RentGenerateForm tenancies={asList(tenancies.ok ? tenancies.data : [])} />}
       <div className="mb-4 flex gap-2 text-xs font-semibold">
         <a className="rounded-full bg-card px-3 py-2 text-navy" href={`/portal/export/statement?from=${monthStart}&to=${today}&format=pdf`}>PDF</a>
         <a className="rounded-full bg-card px-3 py-2 text-navy" href={`/portal/export/statement?from=${monthStart}&to=${today}&format=xls`}>Excel</a>
@@ -279,15 +347,17 @@ export async function RentScreen() {
       {rows.length ? (
         <ul className="grid gap-3">
           {rows.map((row) => {
-            const property = propertiesById.get(String(row.propertyId));
+            const nested = row.property && typeof row.property === "object" ? (row.property as NamedRecord) : null;
+            const property = nested ?? propertiesById.get(String(row.propertyId));
+            const period = row.periodStart ? String(row.periodStart).slice(0, 7) : `${monthName(row.periodMonth)} ${row.periodYear ?? ""}`;
             return (
               <li key={row.id}>
                 <RecordLink
                   href={`/portal/rent/${row.id}`}
-                  mark={String(property?.propertyType ?? "R")}
+                  mark={String(property?.visibleCode ?? property?.propertyType ?? "R")}
                   title={`${property?.visibleCode ?? ""} ${property?.name ?? "Rent"}`.trim()}
-                  subtitle={`${monthName(row.periodMonth)} ${row.periodYear ?? ""} · due ${row.dueDate ?? ""}`.trim()}
-                  amount={money(row.amount)}
+                  subtitle={`${period} · due ${row.dueDate ?? ""}${row.amountRemaining != null ? ` · left ${money(String(row.amountRemaining))}` : ""}`.trim()}
+                  amount={money(String(row.amountDue ?? row.amount ?? ""))}
                   status={String(row.status ?? "")}
                 />
               </li>
@@ -297,32 +367,57 @@ export async function RentScreen() {
       ) : (
         <EmptyState title="No rent periods" body="Rent periods appear after a tenancy is active and a schedule is generated." />
       )}
+      <h2 className="mt-6 text-lg font-semibold text-navy">Receipts</h2>
+      {receipts.ok && asList<NamedRecord>(receipts.data).length ? (
+        <ul className="mt-3 grid gap-2">
+          {asList<NamedRecord>(receipts.data).map((receipt) => (
+            <li key={receipt.id} className="flex items-center justify-between rounded-2xl bg-card px-4 py-3 text-sm">
+              <span className="text-navy">{String(receipt.number ?? "Receipt")} · {money(String(receipt.amount ?? ""))}</span>
+              <a className="font-semibold text-accent-ink" href={`/portal/files/rent/receipts/${receipt.id}/download`}>Open</a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted">Approved payments appear here with a receipt.</p>
+      )}
     </Screen>
   );
 }
 
 export async function RentDetailScreen({ id, role, notice }: { id: string; role: PortalProfile["activeRole"]; notice?: string }) {
-  const result = await portalCall<unknown>("/rent/obligations");
-  const row = asList<NamedRecord>(result.ok ? result.data : []).find((item) => item.id === id);
-  if (!result.ok || !row) {
+  const [record, timeline, obligations] = await Promise.all([
+    portalCall<NamedRecord>(`/rent/records/${id}`),
+    portalCall<unknown>(`/rent/records/${id}/timeline`),
+    portalCall<unknown>("/rent/obligations"),
+  ]);
+  const fallback = asList<NamedRecord>(obligations.ok ? obligations.data : []).find((item) => item.id === id);
+  const row = record.ok ? record.data : fallback;
+  if (!row) {
     return (
       <Screen>
         <BackLink href="/portal/rent" />
-        <Notice message={result.ok ? "That rent period was not found." : result.message} />
+        <Notice message={record.ok || obligations.ok ? "That rent period was not found." : record.message} />
       </Screen>
     );
   }
-  const transactions = Array.isArray(row.transactions) ? (row.transactions as NamedRecord[]) : [];
+  const transactions = Array.isArray(row.payments)
+    ? (row.payments as NamedRecord[])
+    : Array.isArray(row.transactions) ? (row.transactions as NamedRecord[]) : [];
+  const events = timeline.ok ? asList<NamedRecord>(timeline.data) : [];
+  const kicker = row.periodStart ? String(row.periodStart).slice(0, 7) : `${monthName(row.periodMonth)} ${row.periodYear ?? ""}`;
   return (
     <Screen>
       <BackLink href="/portal/rent" />
       {notice ? <Notice message={notice} /> : null}
-      <PageTitle title="Rent transaction" kicker={`${monthName(row.periodMonth)} ${row.periodYear ?? ""}`} />
+      <PageTitle title="Rent transaction" kicker={kicker} />
       <div className="rounded-[24px] bg-card p-4">
-        <p className="text-3xl font-semibold text-navy">{money(row.amount)}</p>
-        <p className="mt-1 text-sm text-muted">Remaining {money(row.remaining)} · due {String(row.dueDate ?? "")}</p>
-        <div className="mt-3">
+        <p className="text-3xl font-semibold text-navy">{money(String(row.amountDue ?? row.amount ?? ""))}</p>
+        <p className="mt-1 text-sm text-muted">
+          Paid {money(String(row.amountPaid ?? row.confirmedAmount ?? 0))} · pending {money(String(row.amountPending ?? 0))} · remaining {money(String(row.amountRemaining ?? row.remaining ?? 0))} · due {String(row.dueDate ?? "")}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
           <Chip tone={statusTone(String(row.status ?? ""))} celebrate={String(row.status ?? "").toUpperCase().includes("PAID")}>{labelize(String(row.status ?? ""))}</Chip>
+          {row.isOverdue ? <Chip tone="overdue">Overdue {String(row.daysOverdue ?? "")} days</Chip> : null}
         </div>
       </div>
       {role === "OWNER" ? (
@@ -335,13 +430,17 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
       <ul className="mt-3 grid gap-3">
         {transactions.length ? transactions.map((transaction) => {
           const proof = transaction.proof && typeof transaction.proof === "object" ? (transaction.proof as NamedRecord) : null;
+          const proofId = proof?.id ?? (["SUBMITTED", "UNDER_REVIEW", "APPROVED", "REJECTED"].includes(String(transaction.status)) ? transaction.id : "");
+          const receipt = transaction.receipt && typeof transaction.receipt === "object" ? (transaction.receipt as NamedRecord) : null;
           return (
             <li key={String(transaction.id)} className="rounded-[22px] bg-card p-4 text-sm">
               <p className="font-semibold text-navy">{money(String(transaction.amount ?? ""))} · {String(transaction.method ?? "")}</p>
-              <p className="mt-1 text-muted">{labelize(String(transaction.status ?? ""))}</p>
-              {proof && role === "OWNER" ? (
+              <p className="mt-1 text-muted">{labelize(String(transaction.status ?? ""))}{transaction.paidOn ? ` · ${transaction.paidOn}` : ""}</p>
+              {transaction.file || proof ? <a className="mt-2 inline-block font-semibold text-accent-ink" href={`/portal/files/rent/payments/${proofId || transaction.id}/download`}>Open file</a> : null}
+              {receipt?.id ? <a className="mt-2 ml-3 inline-block font-semibold text-accent-ink" href={`/portal/files/rent/receipts/${receipt.id}/download`}>Receipt</a> : null}
+              {proofId && role !== "TENANT" && ["SUBMITTED", "UNDER_REVIEW"].includes(String(transaction.status ?? proof?.status ?? "")) ? (
                 <form action={decideProof} className="mt-3 grid gap-2">
-                  <input type="hidden" name="proofId" value={String(proof.id)} />
+                  <input type="hidden" name="proofId" value={String(proofId)} />
                   <input type="hidden" name="obligationId" value={id} />
                   <input name="notes" placeholder="Note for the tenant" className="h-11 rounded-2xl border border-line px-3" />
                   <div className="flex gap-2">
@@ -354,15 +453,32 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
           );
         }) : <li className="text-sm text-muted">No payment has been recorded for this period.</li>}
       </ul>
+      {events.length ? (
+        <>
+          <h2 className="mt-6 text-lg font-semibold text-navy">Timeline</h2>
+          <ul className="mt-3 grid gap-2">
+            {events.map((event) => {
+              const actor = event.actor && typeof event.actor === "object" ? (event.actor as NamedRecord) : null;
+              const name = [actor?.firstName, actor?.lastName].filter(Boolean).join(" ");
+              return (
+                <li key={String(event.id ?? event.at)} className="rounded-2xl bg-card px-4 py-3 text-sm">
+                  <p className="font-semibold text-navy">{labelize(String(event.type ?? ""))}</p>
+                  <p className="mt-1 text-muted">{String(event.at ?? "")}{name ? ` · ${name}` : ""}{event.amount ? ` · ${money(String(event.amount))}` : ""}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
       <div className="mt-6 grid gap-6">
         <div>
           <h2 className="mb-3 text-lg font-semibold text-navy">Upload proof</h2>
-          <RentProofForm id={id} remaining={String(row.remaining ?? row.amount ?? "")} />
+          <RentProofForm id={id} remaining={String(row.amountRemaining ?? row.remaining ?? row.amountDue ?? row.amount ?? "")} />
         </div>
         {role !== "TENANT" ? (
           <div>
             <h2 className="mb-3 text-lg font-semibold text-navy">Record a confirmed payment</h2>
-            <PaymentForm id={id} remaining={String(row.remaining ?? row.amount ?? "")} />
+            <PaymentForm id={id} remaining={String(row.amountRemaining ?? row.remaining ?? row.amountDue ?? row.amount ?? "")} />
           </div>
         ) : null}
       </div>
@@ -710,14 +826,30 @@ export async function AgreementsScreen() {
 }
 
 export async function AccountsScreen() {
+  await connection();
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = `${today.slice(0, 8)}01`;
   const properties = await portalCall<unknown>("/properties");
   const rows = asList<NamedRecord>(properties.ok ? properties.data : []);
   const first = rows[0];
-  const summary = first ? await portalCall<NamedRecord>(`/finances/properties/${first.id}`) : null;
+  const [summary, statement] = await Promise.all([
+    first ? portalCall<NamedRecord>(`/finances/properties/${first.id}`) : Promise.resolve(null),
+    portalCall<NamedRecord>(`/rent/statement?from=${monthStart}&to=${today}`),
+  ]);
   return (
     <Screen>
       <PageTitle kicker="ACCOUNTS" title="Accounts" />
       {summary && !summary.ok ? <Notice message={summary.message} /> : null}
+      {statement.ok || (!rows.length && /cannot view this statement/i.test(statement.message)) ? (
+        <dl className="mb-4 grid gap-3 rounded-[24px] bg-card p-4 text-sm">
+          <Fact label="Opening balance" value={money(String(statement.ok ? statement.data.openingBalance ?? 0 : 0))} />
+          <Fact label="Charged this month" value={money(String(statement.ok ? (statement.data.totals as NamedRecord | undefined)?.due ?? 0 : 0))} />
+          <Fact label="Paid this month" value={money(String(statement.ok ? (statement.data.totals as NamedRecord | undefined)?.paid ?? 0 : 0))} />
+          <Fact label="Outstanding" value={money(String(statement.ok ? statement.data.closingBalance ?? 0 : 0))} />
+        </dl>
+      ) : (
+        <Notice message={statement.message} />
+      )}
       {summary && summary.ok ? (
         <dl className="mb-4 grid gap-3 rounded-[24px] bg-card p-4 text-sm">
           <Fact label="Confirmed rent" value={money(String(summary.data.confirmedRentIncome ?? ""))} />
@@ -829,12 +961,16 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
 }
 
 export async function RemindersScreen() {
-  const result = await portalCall<NamedRecord>("/notifications/preferences");
+  const [result, rentDefaults] = await Promise.all([
+    portalCall<NamedRecord>("/notifications/preferences"),
+    portalCall<NamedRecord>("/users/me/reminder-settings"),
+  ]);
   return (
     <Screen>
       <PageTitle title="Reminder settings" />
       {!result.ok ? <Notice message={result.message} /> : null}
       <ReminderForm preferences={result.ok ? result.data : null} />
+      {rentDefaults.ok ? <div className="mt-6"><RentScheduleReminderForm settings={rentDefaults.data} /></div> : null}
     </Screen>
   );
 }

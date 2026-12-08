@@ -22,6 +22,7 @@ import {
   sendChat,
   settleDeposit,
   updateReminders,
+  updateRentReminderSettings,
   updateSettings,
   uploadIdentity,
   uploadTenantIdentity,
@@ -458,6 +459,31 @@ export function SettingsForm({
       </Button>
     </form>
   );
+}
+
+export function RentScheduleReminderForm({ settings }: { settings: NamedRecord | null }) {
+  const [state, action, pending] = useActionState(updateRentReminderSettings, idleForm);
+  const channels = settings?.channels && typeof settings.channels === "object" ? (settings.channels as NamedRecord) : null;
+  return (
+    <form action={action} className="grid gap-4 rounded-[24px] bg-card p-4">
+      <h2 className="text-lg font-semibold text-navy">Defaults for new rent schedules</h2>
+      <p className="text-sm leading-6 text-muted">These days are copied when a tenancy is activated. An existing schedule keeps its own reminder days until you change that schedule.</p>
+      <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+      <Field label="Days before the due date">
+        <input name="daysBefore" defaultValue={listText(settings?.daysBefore, "3, 1")} className={fieldClass} />
+      </Field>
+      <Field label="Days after the due date">
+        <input name="daysAfter" defaultValue={listText(settings?.daysAfter, "1, 3, 7")} className={fieldClass} />
+      </Field>
+      <Check name="onDueDate" label="Also remind on the due date" defaultChecked={String(settings?.onDueDate ?? "true") !== "false"} />
+      <Check name="email" label="Email" defaultChecked={String(channels?.email ?? "true") !== "false"} />
+      <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save rent defaults"}</Button>
+    </form>
+  );
+}
+
+function listText(value: unknown, fallback: string) {
+  return Array.isArray(value) ? value.join(", ") : fallback;
 }
 
 export function ReminderForm({ preferences }: { preferences: NamedRecord | null }) {

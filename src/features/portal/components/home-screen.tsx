@@ -23,29 +23,41 @@ export async function HomeScreen({ profile, notice }: { profile: PortalProfile; 
 }
 
 async function OwnerHome({ profile, copy, language, avatarSrc }: { profile: PortalProfile; copy: PortalCopy; language: string; avatarSrc: string | null }) {
-  const [dashboard, properties, rent, bills] = await Promise.all([
+  const month = new Date().toISOString().slice(0, 7);
+  const [dashboard, properties, rent, records, summary, bills] = await Promise.all([
     portalCall<OwnerDashboard>("/dashboards/owner"),
     portalCall<unknown>("/properties"),
     portalCall<unknown>("/rent/obligations"),
+    portalCall<unknown>("/rent/records?status=DUE,OVERDUE,PROOF_SUBMITTED,UNDER_REVIEW,PARTIAL&pageSize=8"),
+    portalCall<NamedRecord>(`/rent/summary?month=${month}`),
     portalCall<unknown>("/bills"),
   ]);
   const stats = dashboard.ok
     ? dashboard.data
     : { properties: 0, rented: 0, vacant: 0, activeTenancies: 0, overdueRent: 0, pendingProofs: 0, openMaintenance: 0 };
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
-  const rentRows = asList<NamedRecord>(rent.ok ? rent.data : []);
+  const obligationRows = asList<NamedRecord>(rent.ok ? rent.data : []);
+  const recordRows = records.ok ? asList<NamedRecord>(records.data) : [];
+  const rentRows = recordRows.length ? recordRows : obligationRows;
   const billRows = asList<NamedRecord>(bills.ok ? bills.data : []);
-  const billed = rentRows.reduce((sum, row) => sum + amountOf(row.amount), 0);
-  const collected = rentRows.reduce((sum, row) => sum + amountOf(row.confirmedAmount), 0);
+  const billed = summary.ok && summary.data.expected != null
+    ? amountOf(String(summary.data.expected))
+    : obligationRows.reduce((sum, row) => sum + amountOf(String(row.amount ?? "")), 0);
+  const collected = summary.ok && summary.data.collected != null
+    ? amountOf(String(summary.data.collected))
+    : obligationRows.reduce((sum, row) => sum + amountOf(String(row.confirmedAmount ?? "")), 0);
+  const outstanding = summary.ok && summary.data.outstanding != null
+    ? amountOf(String(summary.data.outstanding))
+    : Math.max(billed - collected, 0);
   const attention = [
     ...rentRows
       .filter((row) => ["OVERDUE", "PROOF_SUBMITTED", "UNDER_REVIEW", "DUE"].includes(String(row.status)))
       .map((row) => ({
         href: `/portal/rent/${row.id}`,
-        mark: codeOf(propertyRows.find((item) => item.id === row.propertyId) ?? row),
-        title: propertyRows.find((item) => item.id === row.propertyId)?.name ?? copy.rent,
+        mark: codeOf(nestedProperty(row) ?? propertyRows.find((item) => item.id === row.propertyId) ?? row),
+        title: nestedProperty(row)?.name ?? propertyRows.find((item) => item.id === row.propertyId)?.name ?? copy.rent,
         subtitle: rentSubtitle(row, copy),
-        amount: money(row.amount),
+        amount: money(String(row.amountDue ?? row.amount ?? "")),
         status: String(row.status ?? ""),
       })),
     ...billRows
@@ -69,7 +81,7 @@ async function OwnerHome({ profile, copy, language, avatarSrc }: { profile: Port
       <MoneyCard
         label={copy.rentCollection}
         amount={money(collected || billed)}
-        detail={billed ? fillTemplate(copy.collectedLine, { collected: money(collected), billed: money(billed), outstanding: money(Math.max(billed - collected, 0)) }) : copy.approvedAppear}
+        detail={billed ? fillTemplate(copy.collectedLine, { collected: money(collected), billed: money(billed), outstanding: money(outstanding) }) : copy.approvedAppear}
       />
       <StatRow
         className="lg:mt-0 lg:content-center"
@@ -104,7 +116,7 @@ async function OwnerHome({ profile, copy, language, avatarSrc }: { profile: Port
         )}
       </ul>
       <div className="mt-4 grid grid-cols-2 gap-2 text-sm lg:grid-cols-4">
-        <Mini label={copy.rentProofs} value={fillTemplate(copy.toApprove, { n: stats.pendingProofs })} href="/portal/rent" />
+        <Mini label={copy.rentProofs} value={fillTemplate(copy.toApprove, { n: summary.ok && summary.data.pendingReviewCount != null ? Number(summary.data.pendingReviewCount) : stats.pendingProofs })} href="/portal/rent" />
         <Mini label={copy.repairs} value={fillTemplate(copy.openCount, { n: stats.openMaintenance })} href="/portal/repairs" />
         <Mini label={copy.agreements} value={fillTemplate(copy.activeCount, { n: stats.activeTenancies })} href="/portal/agreements" />
         <Mini label={copy.bills} value={copy.reviewAndPay} href="/portal/bills" />
@@ -114,14 +126,19 @@ async function OwnerHome({ profile, copy, language, avatarSrc }: { profile: Port
 }
 
 async function TenantHome({ profile, copy, language, avatarSrc, notice }: { profile: PortalProfile; copy: PortalCopy; language: string; avatarSrc: string | null; notice?: string }) {
-  const [dashboard, rent, bills, invitations] = await Promise.all([
+  const month = new Date().toISOString().slice(0, 7);
+  const [dashboard, rent, summary, bills, invitations] = await Promise.all([
     portalCall<{ rentedProperties: number; tenancies: number; unreadMessages: number; unreadNotifications: number }>("/dashboards/tenant"),
     portalCall<unknown>("/rent/obligations"),
+    portalCall<NamedRecord>(`/rent/summary?month=${month}`),
     portalCall<unknown>("/bills"),
     portalCall<unknown>("/tenancies/invitations"),
   ]);
   const rentRows = asList<NamedRecord>(rent.ok ? rent.data : []);
-  const due = rentRows.find((row) => row.status !== "PAID") ?? rentRows[0];
+  const nextDue = summary.ok && summary.data.nextDue && typeof summary.data.nextDue === "object"
+    ? (summary.data.nextDue as NamedRecord)
+    : null;
+  const due = nextDue ?? rentRows.find((row) => row.status !== "PAID") ?? rentRows[0];
   const incoming = asList<NamedRecord>(invitations.ok ? invitations.data : []).filter((row) => row.direction === "incoming");
   return (
     <Screen>
@@ -151,7 +168,7 @@ async function TenantHome({ profile, copy, language, avatarSrc, notice }: { prof
       <div className="mb-4"><OpenInviteForm compact /></div>
       <MoneyCard
         label={copy.rentDue}
-        amount={due ? money(due.remaining || due.amount) : money(0)}
+        amount={due ? money(String(due.amountRemaining ?? due.remaining ?? due.amountDue ?? due.amount ?? "")) : money(0)}
         detail={due ? fillTemplate(copy.dueLine, { date: due.dueDate ?? "", status: label(String(due.status ?? "")) }) : copy.noRent}
       />
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -286,6 +303,12 @@ export function money(value?: string | number) {
   return new Intl.NumberFormat("en-PK", { style: "currency", currency: "PKR", maximumFractionDigits: 0 }).format(
     Number.isFinite(amount) ? amount : 0,
   );
+}
+
+function nestedProperty(row: NamedRecord) {
+  const property = row.property;
+  if (!property || typeof property !== "object") return null;
+  return property as NamedRecord;
 }
 
 function codeOf(row: NamedRecord) {
