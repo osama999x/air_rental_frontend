@@ -174,11 +174,8 @@ export async function PropertyDetailScreen({ id, notice }: { id: string; notice?
   const related = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
   const pendingInvites = asList<NamedRecord>(invitations.ok ? invitations.data : []).filter((row) => row.direction !== "incoming");
   const ownerView = profile?.activeRole !== "TENANT";
-  const details: NamedRecord[] = [];
-  for (const row of related.slice(0, 6)) {
-    const detail = await portalCall<NamedRecord>(`/tenancies/${row.id}`);
-    if (detail.ok) details.push(detail.data);
-  }
+  const detailResults = await Promise.all(related.map((row) => portalCall<NamedRecord>(`/tenancies/${row.id}`)));
+  const details = detailResults.flatMap((detail) => (detail.ok ? [detail.data] : []));
   return (
     <Screen>
       <BackLink href="/portal/properties" />
@@ -679,11 +676,8 @@ export async function AgreementsScreen() {
   const tenancies = await portalCall<unknown>("/tenancies?expiringWithinDays=60");
   const allTenancies = await portalCall<unknown>("/tenancies");
   const rows = asList<NamedRecord>(allTenancies.ok ? allTenancies.data : []);
-  const agreements: NamedRecord[] = [];
-  for (const tenancy of rows.slice(0, 8)) {
-    const result = await portalCall<unknown>(`/tenancies/${tenancy.id}/agreements`);
-    agreements.push(...asList<NamedRecord>(result.ok ? result.data : []));
-  }
+  const agreementLists = await Promise.all(rows.map((tenancy) => portalCall<unknown>(`/tenancies/${tenancy.id}/agreements`)));
+  const agreements = agreementLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   const due = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
   return (
     <Screen>
@@ -886,11 +880,8 @@ export async function SubscriptionScreen() {
 export async function DocumentsScreen() {
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
-  const documents: NamedRecord[] = [];
-  for (const property of propertyRows.slice(0, 12)) {
-    const result = await portalCall<unknown>(`/documents?propertyId=${property.id}`);
-    if (result.ok) documents.push(...asList<NamedRecord>(result.data));
-  }
+  const documentLists = await Promise.all(propertyRows.map((property) => portalCall<unknown>(`/documents?propertyId=${property.id}`)));
+  const documents = documentLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
       <PageTitle kicker="DOCUMENTS" title="Documents" />
@@ -916,11 +907,8 @@ export async function DocumentsScreen() {
 export async function InsuranceScreen() {
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
-  const policies: NamedRecord[] = [];
-  for (const property of propertyRows.slice(0, 12)) {
-    const result = await portalCall<{ policies?: NamedRecord[] }>(`/insurance?propertyId=${property.id}`);
-    if (result.ok && Array.isArray(result.data.policies)) policies.push(...result.data.policies);
-  }
+  const policyLists = await Promise.all(propertyRows.map((property) => portalCall<{ policies?: NamedRecord[] }>(`/insurance?propertyId=${property.id}`)));
+  const policies = policyLists.flatMap((result) => (result.ok && Array.isArray(result.data.policies) ? result.data.policies : []));
   return (
     <Screen>
       <PageTitle title="Insurance" />
@@ -1016,11 +1004,8 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
 export async function InspectionsScreen() {
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
-  const rows: NamedRecord[] = [];
-  for (const property of propertyRows.slice(0, 12)) {
-    const result = await portalCall<unknown>(`/inspections?propertyId=${property.id}`);
-    if (result.ok) rows.push(...asList<NamedRecord>(result.data));
-  }
+  const inspectionLists = await Promise.all(propertyRows.map((property) => portalCall<unknown>(`/inspections?propertyId=${property.id}`)));
+  const rows = inspectionLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
       <PageTitle title="Inspection history" />
@@ -1039,11 +1024,8 @@ export async function InspectionsScreen() {
 export async function HandoverScreen() {
   const tenancies = await portalCall<unknown>("/tenancies");
   const tenancyRows = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
-  const rows: NamedRecord[] = [];
-  for (const tenancy of tenancyRows.slice(0, 12)) {
-    const result = await portalCall<unknown>(`/handovers?tenancyId=${tenancy.id}`);
-    if (result.ok) rows.push(...asList<NamedRecord>(result.data));
-  }
+  const handoverLists = await Promise.all(tenancyRows.map((tenancy) => portalCall<unknown>(`/handovers?tenancyId=${tenancy.id}`)));
+  const rows = handoverLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
       <PageTitle title="Handover" />
