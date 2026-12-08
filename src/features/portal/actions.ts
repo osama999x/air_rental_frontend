@@ -879,6 +879,171 @@ export async function deleteAgreement(_previous: FormState, formData: FormData):
   return { status: "success", message: "Agreement deleted. A removed renewal puts the previous version back." };
 }
 
+export async function updateBill(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const result = await portalCall(`/bills/${id}`, {
+    method: "PATCH",
+    body: {
+      amount: text(formData, "amount") || undefined,
+      dueDate: text(formData, "dueDate") || undefined,
+      category: text(formData, "category") || undefined,
+      consumerNumber: text(formData, "consumerNumber") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(`/portal/bills/${id}`);
+  revalidatePath("/portal/bills");
+  return { status: "success", message: "Bill updated." };
+}
+
+export async function deleteBill(formData: FormData) {
+  const id = text(formData, "id");
+  const result = await portalCall(`/bills/${id}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath("/portal/bills");
+  redirect("/portal/bills");
+}
+
+export async function updateExpense(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const result = await portalCall(`/finances/expenses/${id}`, {
+    method: "PATCH",
+    body: {
+      category: text(formData, "category") || undefined,
+      amount: text(formData, "amount") || undefined,
+      incurredOn: text(formData, "incurredOn") || undefined,
+      description: text(formData, "description") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/accounts");
+  return { status: "success", message: "Expense updated." };
+}
+
+export async function deleteExpense(formData: FormData) {
+  const result = await portalCall(`/finances/expenses/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath("/portal/accounts");
+}
+
+export async function updateDocument(_previous: FormState, formData: FormData): Promise<FormState> {
+  const result = await portalCall(`/documents/${text(formData, "id")}`, {
+    method: "PATCH",
+    body: {
+      title: text(formData, "title") || undefined,
+      category: text(formData, "category") || undefined,
+      expiresAt: text(formData, "expiresAt") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/documents");
+  return { status: "success", message: "Document updated." };
+}
+
+export async function deleteDocument(formData: FormData) {
+  const result = await portalCall(`/documents/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath("/portal/documents");
+}
+
+export async function updateInsurance(_previous: FormState, formData: FormData): Promise<FormState> {
+  const result = await portalCall(`/insurance/${text(formData, "id")}`, {
+    method: "PATCH",
+    body: {
+      providerName: text(formData, "providerName") || undefined,
+      policyNumber: text(formData, "policyNumber") || undefined,
+      startDate: text(formData, "startDate") || undefined,
+      endDate: text(formData, "endDate") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/insurance");
+  return { status: "success", message: "Insurance updated." };
+}
+
+export async function deleteInsurance(formData: FormData) {
+  const result = await portalCall(`/insurance/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath("/portal/insurance");
+}
+
+export async function updateRepair(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const result = await portalCall(`/maintenance/${id}`, {
+    method: "PATCH",
+    body: {
+      description: text(formData, "description") || undefined,
+      category: text(formData, "category") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(`/portal/repairs/${id}`);
+  return { status: "success", message: "Repair updated." };
+}
+
+export async function updateAssignment(_previous: FormState, formData: FormData): Promise<FormState> {
+  const propertyIds = formData.getAll("propertyIds").map(String).filter(Boolean);
+  const permissions = formData.getAll("permissions").map(String).filter(Boolean);
+  if (!propertyIds.length || !permissions.length) {
+    return { status: "error", message: "Choose at least one property and one permission." };
+  }
+  const result = await portalCall(`/managers/assignments/${text(formData, "id")}`, {
+    method: "PATCH",
+    body: { propertyIds, permissions },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/managers");
+  return { status: "success", message: "Assignment updated." };
+}
+
+export async function deleteAssignment(formData: FormData) {
+  const result = await portalCall(`/managers/assignments/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath("/portal/managers");
+}
+
+export async function updateRentSchedule(_previous: FormState, formData: FormData): Promise<FormState> {
+  const result = await portalCall(`/tenancies/${text(formData, "tenancyId")}/rent-schedule`, {
+    method: "PATCH",
+    body: {
+      amount: text(formData, "amount") || undefined,
+      dueDay: numberOr(formData, "dueDay", 1),
+      graceDays: numberOr(formData, "graceDays", 0),
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath("/portal/rent");
+  return { status: "success", message: "Rent schedule updated." };
+}
+
+export async function updateRentRecord(_previous: FormState, formData: FormData): Promise<FormState> {
+  const id = text(formData, "id");
+  const result = await portalCall(`/rent/records/${id}`, {
+    method: "PATCH",
+    body: {
+      amountDue: text(formData, "amountDue") || undefined,
+      note: text(formData, "note") || undefined,
+    },
+  });
+  if (!result.ok) return { status: "error", message: result.message };
+  revalidatePath(`/portal/rent/${id}`);
+  return { status: "success", message: "Rent record updated." };
+}
+
+export async function withdrawRentPayment(formData: FormData) {
+  const recordId = text(formData, "recordId");
+  const result = await portalCall(`/rent/payments/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath(`/portal/rent/${recordId}`);
+}
+
+export async function deletePropertyMedia(formData: FormData) {
+  const propertyId = text(formData, "propertyId");
+  const result = await portalCall(`/properties/media/${text(formData, "id")}`, { method: "DELETE" });
+  if (!result.ok) return;
+  revalidatePath(`/portal/properties/${propertyId}`);
+}
+
 export async function generateRent(_previous: FormState, formData: FormData): Promise<FormState> {
   const result = await portalCall("/rent/obligations/generate", {
     method: "POST",

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FilePicker, ProfilePhoto } from "@/features/portal/components/loader";
 import { InviteShare } from "@/features/portal/components/invite-tools";
 import { portalLanguages } from "@/features/portal/i18n";
+import { Phrase, usePhrase } from "./phrase";
 import {
   addExpense,
   addInsurance,
@@ -21,8 +22,21 @@ import {
   saveInspection,
   sendChat,
   settleDeposit,
+  deleteAssignment,
+  deleteBill,
+  deleteDocument,
+  deleteExpense,
+  deleteInsurance,
+  updateAssignment,
+  updateBill,
+  updateDocument,
+  updateExpense,
+  updateInsurance,
   updateReminders,
+  updateRentRecord,
   updateRentReminderSettings,
+  updateRentSchedule,
+  updateRepair,
   updateSettings,
   uploadIdentity,
   uploadTenantIdentity,
@@ -50,6 +64,7 @@ export function PropertyForm({
   const [state, action, pending] = useActionState(createProperty, idleForm);
   const [countryId, setCountryId] = useState(pakistanId ?? "");
   const [cityRows, setCityRows] = useState(cities);
+  const phrase = usePhrase();
   useEffect(() => {
     if (!countryId) return;
     let cancelled = false;
@@ -72,7 +87,7 @@ export function PropertyForm({
         <select name="propertyType" className={fieldClass} defaultValue="APT">
           {propertyTypeOptions.map((type) => (
             <option key={type.value} value={type.value}>
-              {type.value} · {type.label}
+              {type.value} · <Phrase text={type.label} />
             </option>
           ))}
         </select>
@@ -82,9 +97,7 @@ export function PropertyForm({
       </Field>
       <Field label="Country">
         <select name="countryId" required className={fieldClass} value={countryId} onChange={(event) => setCountryId(event.target.value)}>
-          <option value="" disabled>
-            Choose a country
-          </option>
+          <option value="" disabled><Phrase text="Choose a country" /></option>
           {countries.map((country) => (
             <option key={country.id} value={country.id}>
               {String(country.name ?? country.code ?? country.id)}
@@ -95,7 +108,7 @@ export function PropertyForm({
       {countryId ? (
         <Field label="City">
           <select name="cityId" className={fieldClass} defaultValue="">
-            <option value="">Optional</option>
+            <option value=""><Phrase text="Optional" /></option>
             {cityRows.map((city) => (
               <option key={city.id} value={city.id}>
                 {String(city.name ?? city.id)}
@@ -111,7 +124,7 @@ export function PropertyForm({
         <input name="addressLine" required className={fieldClass} />
       </Field>
       <Field label="Unit or shop number">
-        <input name="unit" className={fieldClass} placeholder="Optional" />
+        <input name="unit" className={fieldClass} placeholder={phrase("Optional")} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Size">
@@ -119,7 +132,7 @@ export function PropertyForm({
         </Field>
         <Field label="Unit">
           <select name="measurementUnitCode" className={fieldClass} defaultValue="">
-            <option value="">Optional</option>
+            <option value=""><Phrase text="Optional" /></option>
             {units.map((unit) => (
               <option key={String(unit.code ?? unit.id)} value={String(unit.code ?? unit.id)}>
                 {String(unit.name ?? unit.code ?? unit.id)}
@@ -140,7 +153,7 @@ export function PropertyForm({
       {organizations.length ? (
         <Field label="Organization">
           <select name="organizationId" className={fieldClass} defaultValue="">
-            <option value="">Personal property</option>
+            <option value=""><Phrase text="Personal property" /></option>
             {organizations.map((organization) => (
               <option key={organization.id} value={organization.id}>
                 {String(organization.name ?? organization.id)}
@@ -151,7 +164,7 @@ export function PropertyForm({
       ) : null}
       <label className="flex items-center gap-2 text-sm text-navy">
         <input name="tenantInsuranceRequired" type="checkbox" />
-        Tenant insurance required
+        <Phrase text="Tenant insurance required" />
       </label>
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Add property"}
@@ -162,15 +175,16 @@ export function PropertyForm({
 
 export function InviteForm({ properties }: { properties: NamedRecord[] }) {
   const [state, action, pending] = useActionState(createTenancyInvite, idleForm);
+  const phrase = usePhrase();
   return (
     <form action={action} className="grid gap-4">
       <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
       <PropertySelect properties={properties} />
       <Field label="How to invite">
         <select name="channel" className={fieldClass} defaultValue="CONTACT">
-          <option value="CONTACT">Name and email or phone</option>
-          <option value="LINK">Secure link</option>
-          <option value="QR">QR code</option>
+          <option value="CONTACT"><Phrase text="Name and email or phone" /></option>
+          <option value="LINK"><Phrase text="Secure link" /></option>
+          <option value="QR"><Phrase text="QR code" /></option>
         </select>
       </Field>
       <Field label="Tenant name">
@@ -183,13 +197,13 @@ export function InviteForm({ properties }: { properties: NamedRecord[] }) {
         <input name="endDate" type="date" className={fieldClass} />
       </Field>
       <Field label="Monthly rent">
-        <input name="monthlyRent" inputMode="decimal" className={fieldClass} placeholder="Optional" />
+        <input name="monthlyRent" inputMode="decimal" className={fieldClass} placeholder={phrase("Optional")} />
       </Field>
       <Field label="Note for the tenant">
-        <input name="notes" className={fieldClass} placeholder="Optional" />
+        <input name="notes" className={fieldClass} placeholder={phrase("Optional")} />
       </Field>
       <Field label="Tenant email">
-        <input name="email" type="email" className={fieldClass} placeholder="Required for a contact invite by email" />
+        <input name="email" type="email" className={fieldClass} placeholder={phrase("Required for a contact invite by email")} />
       </Field>
       <Field label="Or phone">
         <input name="phone" className={fieldClass} />
@@ -203,13 +217,14 @@ export function InviteForm({ properties }: { properties: NamedRecord[] }) {
 }
 
 export function IdentityDecisionForm({ documentId, propertyId }: { documentId: string; propertyId: string }) {
+  const phrase = usePhrase();
   return (
     <form action={verifyIdentity} className="mt-2 flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={documentId} />
       <input type="hidden" name="propertyId" value={propertyId} />
-      <button name="status" value="VERIFIED" className="rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">Verify</button>
-      <input name="reason" maxLength={200} placeholder="Reason if rejecting" className="h-9 min-w-40 flex-1 rounded-2xl border border-line bg-card px-3 text-xs" />
-      <button name="status" value="REJECTED" className="rounded-full bg-card px-3 py-2 text-xs font-semibold text-navy">Reject</button>
+      <button name="status" value="VERIFIED" className="rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white"><Phrase text="Verify" /></button>
+      <input name="reason" maxLength={200} placeholder={phrase("Reason if rejecting")} className="h-9 min-w-40 flex-1 rounded-2xl border border-line bg-card px-3 text-xs" />
+      <button name="status" value="REJECTED" className="rounded-full bg-card px-3 py-2 text-xs font-semibold text-navy"><Phrase text="Reject" /></button>
     </form>
   );
 }
@@ -218,21 +233,21 @@ export function TenantIdentityForm({ tenancyId, propertyId }: { tenancyId: strin
   const [state, action, pending] = useActionState(uploadTenantIdentity, idleForm);
   return (
     <form action={action} className="mt-4 grid gap-3 border-t border-line pt-4">
-      <h3 className="text-sm font-semibold text-navy">Upload tenant ID</h3>
+      <h3 className="text-sm font-semibold text-navy"><Phrase text="Upload tenant ID" /></h3>
       <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
       <input type="hidden" name="tenancyId" value={tenancyId} />
       <input type="hidden" name="propertyId" value={propertyId} />
       <Field label="Document">
         <select name="documentType" className={fieldClass} defaultValue="CNIC">
-          <option value="CNIC">CNIC</option>
-          <option value="NATIONAL_ID">National ID</option>
-          <option value="DRIVING_LICENSE">Driving license</option>
+          <option value="CNIC"><Phrase text="CNIC" /></option>
+          <option value="NATIONAL_ID"><Phrase text="National ID" /></option>
+          <option value="DRIVING_LICENSE"><Phrase text="Driving license" /></option>
         </select>
       </Field>
       <Field label="Side">
         <select name="side" className={fieldClass} defaultValue="FRONT">
-          <option value="FRONT">Front</option>
-          <option value="BACK">Back</option>
+          <option value="FRONT"><Phrase text="Front" /></option>
+          <option value="BACK"><Phrase text="Back side" /></option>
         </select>
       </Field>
       <Field label="Photo or PDF">
@@ -252,9 +267,9 @@ export function IdentityForm({ documentNumber = "" }: { documentNumber?: string 
       <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
       <Field label="Document">
         <select name="documentType" className={fieldClass} defaultValue="CNIC">
-          <option value="CNIC">CNIC</option>
-          <option value="NATIONAL_ID">National ID</option>
-          <option value="DRIVING_LICENSE">Driving license</option>
+          <option value="CNIC"><Phrase text="CNIC" /></option>
+          <option value="NATIONAL_ID"><Phrase text="National ID" /></option>
+          <option value="DRIVING_LICENSE"><Phrase text="Driving license" /></option>
         </select>
       </Field>
       <Field label="Document number">
@@ -262,8 +277,8 @@ export function IdentityForm({ documentNumber = "" }: { documentNumber?: string 
       </Field>
       <Field label="Side">
         <select name="side" className={fieldClass} defaultValue="FRONT">
-          <option value="FRONT">Front</option>
-          <option value="BACK">Back</option>
+          <option value="FRONT"><Phrase text="Front" /></option>
+          <option value="BACK"><Phrase text="Back side" /></option>
         </select>
       </Field>
       <Field label="Photo or PDF">
@@ -281,12 +296,12 @@ export function BillForm({ properties, providers }: { properties: NamedRecord[];
   return (
     <div className="grid gap-8">
       <form action={action} className="grid gap-4">
-        <h2 className="text-lg font-semibold text-navy">Fetch a bill</h2>
+        <h2 className="text-lg font-semibold text-navy"><Phrase text="Fetch a bill" /></h2>
         <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
         <PropertySelect properties={properties} />
         <Field label="Provider">
           <select name="providerId" className={fieldClass} defaultValue="">
-            <option value="">Choose a provider</option>
+            <option value=""><Phrase text="Choose a provider" /></option>
             {providers.map((provider) => (
               <option key={provider.id} value={provider.id}>
                 {String(provider.name ?? provider.id)}
@@ -302,12 +317,21 @@ export function BillForm({ properties, providers }: { properties: NamedRecord[];
         </Button>
       </form>
       <form action={action} className="grid gap-4">
-        <h2 className="text-lg font-semibold text-navy">Or enter it yourself</h2>
+        <h2 className="text-lg font-semibold text-navy"><Phrase text="Or enter it yourself" /></h2>
         <PropertySelect properties={properties} />
         <Field label="Category">
           <select name="category" className={fieldClass} defaultValue="ELECTRICITY">
-            {["ELECTRICITY", "GAS", "WATER", "INTERNET", "MAINTENANCE", "TAX", "CHALLAN", "OTHER"].map((item) => (
-              <option key={item}>{item}</option>
+            {([
+              ["ELECTRICITY", "Electricity"],
+              ["GAS", "Gas"],
+              ["WATER", "Water"],
+              ["INTERNET", "Internet"],
+              ["MAINTENANCE", "Maintenance"],
+              ["TAX", "Tax"],
+              ["CHALLAN", "Challan"],
+              ["OTHER", "Other"],
+            ] as const).map(([value, label]) => (
+              <option key={value} value={value}><Phrase text={label} /></option>
             ))}
           </select>
         </Field>
@@ -319,8 +343,13 @@ export function BillForm({ properties, providers }: { properties: NamedRecord[];
         </Field>
         <Field label="Who pays">
           <select name="responsibilityMode" className={fieldClass} defaultValue="TENANT">
-            {["TENANT", "OWNER", "MANAGER", "SHARED"].map((item) => (
-              <option key={item}>{item}</option>
+            {([
+              ["TENANT", "Tenant"],
+              ["OWNER", "Owner"],
+              ["MANAGER", "Manager"],
+              ["SHARED", "Shared"],
+            ] as const).map(([value, label]) => (
+              <option key={value} value={value}><Phrase text={label} /></option>
             ))}
           </select>
         </Field>
@@ -346,9 +375,9 @@ export function RepairForm({ properties }: { properties: NamedRecord[] }) {
       </Field>
       <Field label="Priority">
         <select name="priority" className={fieldClass} defaultValue="NORMAL">
-          <option>LOW</option>
-          <option>NORMAL</option>
-          <option>HIGH</option>
+          <option value="LOW"><Phrase text="Low" /></option>
+          <option value="NORMAL"><Phrase text="Normal" /></option>
+          <option value="HIGH"><Phrase text="High" /></option>
         </select>
       </Field>
       <Button type="submit" disabled={pending}>
@@ -402,6 +431,7 @@ export function SettingsForm({
   emergencyContactRelationship?: string;
 }) {
   const [state, action, pending] = useActionState(updateSettings, idleForm);
+  const phrase = usePhrase();
   const name = `${profile.firstName} ${profile.lastName}`.trim();
   return (
     <form action={action} className="grid gap-4">
@@ -441,7 +471,7 @@ export function SettingsForm({
             <input name="emergencyContactPhone" defaultValue={emergencyContactPhone} className={fieldClass} />
           </Field>
           <Field label="Relationship">
-            <input name="emergencyContactRelationship" defaultValue={emergencyContactRelationship} className={fieldClass} placeholder="Sister, parent, friend" />
+            <input name="emergencyContactRelationship" defaultValue={emergencyContactRelationship} className={fieldClass} placeholder={phrase("Sister, parent, friend")} />
           </Field>
         </>
       ) : null}
@@ -466,8 +496,8 @@ export function RentScheduleReminderForm({ settings }: { settings: NamedRecord |
   const channels = settings?.channels && typeof settings.channels === "object" ? (settings.channels as NamedRecord) : null;
   return (
     <form action={action} className="grid gap-4 rounded-[24px] bg-card p-4">
-      <h2 className="text-lg font-semibold text-navy">Defaults for new rent schedules</h2>
-      <p className="text-sm leading-6 text-muted">These days are copied when a tenancy is activated. An existing schedule keeps its own reminder days until you change that schedule.</p>
+      <h2 className="text-lg font-semibold text-navy"><Phrase text="Defaults for new rent schedules" /></h2>
+      <p className="text-sm leading-6 text-muted"><Phrase text="These days are copied when a tenancy is activated. An existing schedule keeps its own reminder days until you change that schedule." /></p>
       <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
       <Field label="Days before the due date">
         <input name="daysBefore" defaultValue={listText(settings?.daysBefore, "3, 1")} className={fieldClass} />
@@ -541,8 +571,8 @@ export function InsuranceForm({ properties }: { properties: NamedRecord[] }) {
       <PropertySelect properties={properties} />
       <Field label="Holder">
         <select name="holderRole" className={fieldClass} defaultValue="TENANT">
-          <option>TENANT</option>
-          <option>OWNER</option>
+          <option value="TENANT"><Phrase text="Tenant" /></option>
+          <option value="OWNER"><Phrase text="Owner" /></option>
         </select>
       </Field>
       <Field label="Provider">
@@ -566,6 +596,7 @@ export function InsuranceForm({ properties }: { properties: NamedRecord[] }) {
 
 export function ManagerForm({ properties }: { properties: NamedRecord[] }) {
   const [state, action, pending] = useActionState(assignManager, idleForm);
+  const phrase = usePhrase();
   return (
     <form action={action} className="grid gap-4">
       <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
@@ -574,10 +605,10 @@ export function ManagerForm({ properties }: { properties: NamedRecord[] }) {
         <input name="email" type="email" required className={fieldClass} />
       </Field>
       <Field label="Name">
-        <input name="name" className={fieldClass} placeholder="Optional" />
+        <input name="name" className={fieldClass} placeholder={phrase("Optional")} />
       </Field>
       <fieldset className="grid gap-2 text-sm text-navy">
-        <legend className="font-medium">Permissions</legend>
+        <legend className="font-medium"><Phrase text="Permissions" /></legend>
         {[
           ["TENANT_DETAILS", "Tenant details"],
           ["MANAGE_PROPERTY", "Manage property"],
@@ -590,11 +621,11 @@ export function ManagerForm({ properties }: { properties: NamedRecord[] }) {
         ].map(([permission, label]) => (
           <label key={permission} className="flex items-center gap-2">
             <input type="checkbox" name="permissions" value={permission} defaultChecked={permission === "TENANT_DETAILS"} />
-            {label}
+            <Phrase text={label} />
           </label>
         ))}
       </fieldset>
-      <p className="text-sm text-muted">The current portal decides the side. A tenant can grant view agreements, rent, and repairs on a property they actively rent.</p>
+      <p className="text-sm text-muted"><Phrase text="The current portal decides the side. A tenant can grant view agreements, rent, and repairs on a property they actively rent." /></p>
       <Button type="submit" disabled={pending}>
         {pending ? "Sending…" : "Assign manager"}
       </Button>
@@ -603,22 +634,23 @@ export function ManagerForm({ properties }: { properties: NamedRecord[] }) {
 }
 
 export function AgreementForms({ agreements }: { agreements: NamedRecord[] }) {
+  const phrase = usePhrase();
   const [renewState, renew, renewing] = useActionState(renewAgreement, idleForm);
   const [adjustState, adjust, adjusting] = useActionState(adjustRent, idleForm);
   return (
     <div className="grid gap-8">
       <form action={renew} className="grid gap-4">
-        <h2 className="text-lg font-semibold text-navy">Renew</h2>
+        <h2 className="text-lg font-semibold text-navy"><Phrase text="Renew" /></h2>
         <Notice message={renewState.message} tone={renewState.status === "success" ? "ok" : "error"} />
         <AgreementSelect agreements={agreements} />
         <Field label="Term">
           <select name="years" className={fieldClass} defaultValue="1">
             {Array.from({ length: 30 }, (_, index) => (
               <option key={index + 1} value={index + 1}>
-                {index + 1} year{index ? "s" : ""}
+                {index + 1} {phrase(index ? "years" : "year")}
               </option>
             ))}
-            <option value="custom">Custom end date</option>
+            <option value="custom"><Phrase text="Custom end date" /></option>
           </select>
         </Field>
         <Field label="Custom end date">
@@ -629,7 +661,7 @@ export function AgreementForms({ agreements }: { agreements: NamedRecord[] }) {
         </Button>
       </form>
       <form action={adjust} className="grid gap-4">
-        <h2 className="text-lg font-semibold text-navy">Early rent increase</h2>
+        <h2 className="text-lg font-semibold text-navy"><Phrase text="Early rent increase" /></h2>
         <Notice message={adjustState.message} tone={adjustState.status === "success" ? "ok" : "error"} />
         <AgreementSelect agreements={agreements} />
         <Field label="New monthly rent">
@@ -707,8 +739,8 @@ export function HandoverForm({ tenancies }: { tenancies: NamedRecord[] }) {
       <TenancySelect tenancies={tenancies} />
       <Field label="Record">
         <select name="kind" className={fieldClass} defaultValue="MOVE_IN">
-          <option value="MOVE_IN">Move-in</option>
-          <option value="MOVE_OUT">Move-out</option>
+          <option value="MOVE_IN"><Phrase text="Move-in" /></option>
+          <option value="MOVE_OUT"><Phrase text="Move-out" /></option>
         </select>
       </Field>
       <Field label="Condition">
@@ -747,9 +779,7 @@ function PropertySelect({ properties }: { properties: NamedRecord[] }) {
   return (
     <Field label="Property">
       <select name="propertyId" required className={fieldClass} defaultValue="">
-        <option value="" disabled>
-          Choose a property
-        </option>
+        <option value="" disabled><Phrase text="Choose a property" /></option>
         {properties.map((property) => (
           <option key={property.id} value={property.id}>
             {String(property.visibleCode ?? "")} {String(property.name ?? property.id)}
@@ -764,9 +794,7 @@ function TenancySelect({ tenancies }: { tenancies: NamedRecord[] }) {
   return (
     <Field label="Tenancy">
       <select name="tenancyId" required className={fieldClass} defaultValue="">
-        <option value="" disabled>
-          Choose a tenancy
-        </option>
+        <option value="" disabled><Phrase text="Choose a tenancy" /></option>
         {tenancies.map((tenancy) => (
           <option key={tenancy.id} value={tenancy.id}>
             {String(tenancy.id)}
@@ -781,9 +809,7 @@ function AgreementSelect({ agreements }: { agreements: NamedRecord[] }) {
   return (
     <Field label="Agreement">
       <select name="id" required className={fieldClass} defaultValue="">
-        <option value="" disabled>
-          Choose an agreement
-        </option>
+        <option value="" disabled><Phrase text="Choose an agreement" /></option>
         {agreements.map((agreement) => (
           <option key={agreement.id} value={agreement.id}>
             {String(agreement.id)} · {String(agreement.status ?? "")}
@@ -794,11 +820,194 @@ function AgreementSelect({ agreements }: { agreements: NamedRecord[] }) {
   );
 }
 
+export function BillEditor({ bill }: { bill: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateBill, idleForm);
+  return (
+    <details className="mt-4 rounded-[22px] bg-card p-4">
+      <summary className="cursor-pointer text-sm font-semibold text-navy"><Phrase text="Edit or remove" /></summary>
+      <form action={action} className="mt-4 grid gap-3">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={bill.id} />
+        <Field label="Amount"><input name="amount" defaultValue={String(bill.amount ?? "")} className={fieldClass} /></Field>
+        <Field label="Due date"><input name="dueDate" type="date" defaultValue={String(bill.dueDate ?? "").slice(0, 10)} className={fieldClass} /></Field>
+        <Field label="Category"><input name="category" defaultValue={String(bill.category ?? "")} className={fieldClass} /></Field>
+        <Field label="Consumer number"><input name="consumerNumber" defaultValue={String(bill.consumerNumber ?? "")} className={fieldClass} /></Field>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save bill"}</Button>
+      </form>
+      <form action={deleteBill} className="mt-3">
+        <input type="hidden" name="id" value={bill.id} />
+        <Button type="submit" variant="secondary">Remove bill</Button>
+      </form>
+    </details>
+  );
+}
+
+export function RepairEditor({ repair }: { repair: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateRepair, idleForm);
+  return (
+    <details className="mt-4 rounded-[22px] bg-card p-4">
+      <summary className="cursor-pointer text-sm font-semibold text-navy"><Phrase text="Edit" /></summary>
+      <form action={action} className="mt-4 grid gap-3">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={repair.id} />
+        <Field label="Description"><textarea name="description" defaultValue={String(repair.description ?? "")} className={`${fieldClass} h-24 py-3`} /></Field>
+        <Field label="Category"><input name="category" defaultValue={String(repair.category ?? "")} className={fieldClass} /></Field>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save repair"}</Button>
+      </form>
+    </details>
+  );
+}
+
+export function ExpenseEditor({ expense }: { expense: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateExpense, idleForm);
+  return (
+    <li className="rounded-2xl bg-card px-4 py-3 text-sm">
+      <p className="font-semibold text-navy">{String(expense.category ?? "Expense")} · {String(expense.amount ?? "")}</p>
+      <p className="mt-1 text-muted">{String(expense.incurredOn ?? "").slice(0, 10)} · {String(expense.description ?? "")}</p>
+      <details className="mt-2">
+        <summary className="cursor-pointer font-semibold text-accent-ink"><Phrase text="Edit or remove" /></summary>
+        <form action={action} className="mt-3 grid gap-3">
+          <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+          <input type="hidden" name="id" value={expense.id} />
+          <input name="category" defaultValue={String(expense.category ?? "")} className={fieldClass} />
+          <input name="amount" defaultValue={String(expense.amount ?? "")} className={fieldClass} />
+          <input name="incurredOn" type="date" defaultValue={String(expense.incurredOn ?? "").slice(0, 10)} className={fieldClass} />
+          <input name="description" defaultValue={String(expense.description ?? "")} className={fieldClass} />
+          <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save expense"}</Button>
+        </form>
+        <form action={deleteExpense} className="mt-2">
+          <input type="hidden" name="id" value={expense.id} />
+          <button className="text-sm font-semibold text-notice-err"><Phrase text="Remove" /></button>
+        </form>
+      </details>
+    </li>
+  );
+}
+
+export function DocumentEditor({ document }: { document: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateDocument, idleForm);
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm font-semibold text-navy"><Phrase text="Edit or remove" /></summary>
+      <form action={action} className="mt-3 grid gap-2">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={document.id} />
+        <input name="title" defaultValue={String(document.title ?? "")} className={fieldClass} />
+        <input name="category" defaultValue={String(document.category ?? "")} className={fieldClass} />
+        <input name="expiresAt" type="date" defaultValue={String(document.expiresAt ?? "").slice(0, 10)} className={fieldClass} />
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save document"}</Button>
+      </form>
+      <form action={deleteDocument} className="mt-2">
+        <input type="hidden" name="id" value={document.id} />
+        <button className="text-sm font-semibold text-notice-err"><Phrase text="Remove" /></button>
+      </form>
+    </details>
+  );
+}
+
+export function InsuranceEditor({ policy }: { policy: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateInsurance, idleForm);
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm font-semibold text-navy"><Phrase text="Edit or remove" /></summary>
+      <form action={action} className="mt-3 grid gap-2">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={policy.id} />
+        <input name="providerName" defaultValue={String(policy.providerName ?? "")} className={fieldClass} />
+        <input name="policyNumber" defaultValue={String(policy.policyNumber ?? "")} className={fieldClass} />
+        <input name="startDate" type="date" defaultValue={String(policy.startDate ?? "").slice(0, 10)} className={fieldClass} />
+        <input name="endDate" type="date" defaultValue={String(policy.endDate ?? "").slice(0, 10)} className={fieldClass} />
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save insurance"}</Button>
+      </form>
+      <form action={deleteInsurance} className="mt-2">
+        <input type="hidden" name="id" value={policy.id} />
+        <button className="text-sm font-semibold text-notice-err"><Phrase text="Remove" /></button>
+      </form>
+    </details>
+  );
+}
+
+const managerPermissionLabels: Record<string, string> = {
+  TENANT_DETAILS: "Tenant details",
+  MANAGE_PROPERTY: "Manage property",
+  INVITE_TENANTS: "Invite tenants",
+  VIEW_AGREEMENTS: "View agreements",
+  MANAGE_AGREEMENTS: "Manage agreements",
+  RENT: "Rent",
+  REPAIRS: "Repairs",
+  OWNER_FINANCES: "Owner finances",
+};
+
+export function AssignmentEditor({ assignment, properties }: { assignment: NamedRecord; properties: NamedRecord[] }) {
+  const [state, action, pending] = useActionState(updateAssignment, idleForm);
+  const chosenProperties = new Set((Array.isArray(assignment.propertyIds) ? assignment.propertyIds : []).map(String));
+  const chosenPermissions = new Set((Array.isArray(assignment.permissions) ? assignment.permissions : []).map(String));
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm font-semibold text-accent-ink"><Phrase text="Edit or remove" /></summary>
+      <form action={action} className="mt-3 grid gap-2">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={assignment.id} />
+        {properties.map((property) => (
+          <label key={property.id} className="flex items-center gap-2 text-sm text-navy">
+            <input type="checkbox" name="propertyIds" value={property.id} defaultChecked={chosenProperties.has(property.id)} />
+            {String(property.visibleCode || property.name || property.id)}
+          </label>
+        ))}
+        {Object.entries(managerPermissionLabels).map(([permission, label]) => (
+          <label key={permission} className="flex items-center gap-2 text-sm text-navy">
+            <input type="checkbox" name="permissions" value={permission} defaultChecked={chosenPermissions.has(permission)} />
+            <Phrase text={label} />
+          </label>
+        ))}
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save assignment"}</Button>
+      </form>
+      <form action={deleteAssignment} className="mt-2">
+        <input type="hidden" name="id" value={assignment.id} />
+        <button className="text-sm font-semibold text-notice-err"><Phrase text="Remove" /></button>
+      </form>
+    </details>
+  );
+}
+
+export function RentScheduleEditor({ tenancyId, amount, dueDay, graceDays }: { tenancyId: string; amount: string; dueDay: string; graceDays: string }) {
+  const [state, action, pending] = useActionState(updateRentSchedule, idleForm);
+  return (
+    <details className="mt-2">
+      <summary className="cursor-pointer text-sm font-semibold text-accent-ink"><Phrase text="Edit schedule" /></summary>
+      <form action={action} className="mt-3 grid gap-2">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="tenancyId" value={tenancyId} />
+        <Field label="Monthly amount"><input name="amount" defaultValue={amount} className={fieldClass} /></Field>
+        <Field label="Due day"><input name="dueDay" type="number" min={1} max={28} defaultValue={dueDay} className={fieldClass} /></Field>
+        <Field label="Grace days"><input name="graceDays" type="number" min={0} max={28} defaultValue={graceDays} className={fieldClass} /></Field>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save schedule"}</Button>
+      </form>
+    </details>
+  );
+}
+
+export function RentRecordEditor({ record }: { record: NamedRecord }) {
+  const [state, action, pending] = useActionState(updateRentRecord, idleForm);
+  return (
+    <details className="mt-4 rounded-[22px] bg-card p-4">
+      <summary className="cursor-pointer text-sm font-semibold text-navy"><Phrase text="Edit this month" /></summary>
+      <form action={action} className="mt-4 grid gap-3">
+        <Notice message={state.message} tone={state.status === "success" ? "ok" : "error"} />
+        <input type="hidden" name="id" value={record.id} />
+        <Field label="Amount due"><input name="amountDue" defaultValue={String(record.amountDue ?? record.amount ?? "")} className={fieldClass} /></Field>
+        <Field label="Note"><input name="note" defaultValue={String(record.note ?? "")} className={fieldClass} /></Field>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save rent record"}</Button>
+      </form>
+    </details>
+  );
+}
+
 function Check({ name, label, defaultChecked }: { name: string; label: string; defaultChecked?: boolean }) {
   return (
     <label className="flex items-center gap-2 text-sm text-navy">
       <input name={name} type="checkbox" defaultChecked={defaultChecked} />
-      {label}
+      <Phrase text={label} />
     </label>
   );
 }

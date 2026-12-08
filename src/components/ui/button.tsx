@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import type { ComponentProps } from "react";
 import { BusyOverlay, overlayLabel } from "@/features/portal/components/loader";
+import { usePhrase } from "@/features/portal/components/phrase";
 
 type Variant = "primary" | "secondary";
 
@@ -35,10 +36,13 @@ export function Button({
   ...props
 }: ComponentProps<"button"> & { variant?: Variant }) {
   const { pending } = useFormStatus();
+  const phrase = usePhrase();
   const busy = type === "submit" && (pending || Boolean(disabled));
+  const label = typeof children === "string" ? phrase(children.trim()) : children;
+  const busyLabel = typeof children === "string" ? phrase(children.trim()) : phrase(overlayLabel(children));
   return (
     <>
-      <BusyOverlay show={busy} label={overlayLabel(children)} />
+      <BusyOverlay show={busy} label={busyLabel} />
       <button
         type={type}
         disabled={Boolean(disabled) || (type === "submit" && pending)}
@@ -47,7 +51,7 @@ export function Button({
         {...props}
       >
         {busy ? <span className="me-2 inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
-        {children}
+        {label}
       </button>
     </>
   );

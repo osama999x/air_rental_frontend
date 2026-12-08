@@ -9,7 +9,8 @@ import { OpenInviteForm } from "@/features/portal/components/invite-tools";
 import { PortalIcon } from "@/features/portal/components/icons";
 import { ProfilePhoto } from "@/features/portal/components/loader";
 import { linksFor, tabs } from "@/features/portal/nav";
-import { portalCopy, roleTitle, type PortalCopy } from "@/features/portal/portal-copy";
+import { FormLanguage } from "@/features/portal/components/phrase";
+import { linkText, portalCopy, roleTitle, type PortalCopy } from "@/features/portal/portal-copy";
 import type { PortalProfile, PortalRole } from "@/features/portal/types";
 
 export function PortalShell({
@@ -25,6 +26,7 @@ export function PortalShell({
 }) {
   const copy = portalCopy(language);
   return (
+    <FormLanguage language={language}>
     <div className="portal-shell">
       <Sidebar profile={profile} language={language} copy={copy} avatarSrc={avatarSrc} />
       <div className="portal-main">
@@ -33,6 +35,7 @@ export function PortalShell({
         <TabBar role={profile.activeRole} copy={copy} />
       </div>
     </div>
+    </FormLanguage>
   );
 }
 
@@ -68,7 +71,7 @@ function Sidebar({ profile, language, copy, avatarSrc }: { profile: PortalProfil
         <ul className="grid gap-1">
           {extra.map((item) => (
             <li key={item.href}>
-              <NavLink href={item.href} label={copy.links[item.href]?.label ?? item.label} icon={item.icon} active={isActive(pathname, item.href)} />
+              <NavLink href={item.href} label={linkText(copy, item.href, item).label} icon={item.icon} active={isActive(pathname, item.href)} />
             </li>
           ))}
         </ul>

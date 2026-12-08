@@ -1,5 +1,6 @@
 import { authCopy, normalizeLanguage } from "./i18n";
 
+
 export type PortalCopy = {
   menu: string;
   workspace: string;
@@ -50,6 +51,12 @@ export type PortalCopy = {
   rentOverdue: string;
   proofToReview: string;
   dueOn: string;
+  add: string;
+  edit: string;
+  remove: string;
+  save: string;
+  identity: string;
+  identityHint: string;
   links: Record<string, { label: string; hint: string }>;
 };
 
@@ -129,6 +136,12 @@ const en: PortalCopy = {
   rentOverdue: "Rent overdue · due {date}",
   proofToReview: "Payment proof to review",
   dueOn: "Due {date}",
+  add: "Add",
+  edit: "Edit",
+  remove: "Remove",
+  save: "Save",
+  identity: "My identity",
+  identityHint: "ID document and emergency contact",
   links: links(
     ["Repairs", "Tenancy chat", "Accounts", "Inspections", "Handover", "Deposit", "Documents", "Insurance", "Managers", "Invitations", "Agreements", "Notifications", "Activity log", "AI assistant", "Subscription", "Reminder settings", "Organization", "Support", "Settings"],
     ["Report and manage repairs", "Messages on a tenancy", "Income, expenses, and statements", "Dated inspection history", "Move-in and move-out record", "Settle the security deposit", "Uploads and expiry alerts", "Add a policy and the requirement", "Assign someone to a property", "Invite a new or existing tenant", "Renew or adjust the rent", "Alerts for your role", "Events that cannot be edited", "Ask about your own properties", "Plan, billing, and invoices", "When rent and bill alerts go out", "Business account and members", "Open a ticket for the platform team", "Profile, sessions, and sign out"],
@@ -307,6 +320,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "Kiraya wajib-ul-ada · tareekh {date}",
     proofToReview: "Adaigi ka saboot dekhna hai",
     dueOn: "Aakhri tareekh {date}",
+    links: links(
+      ["Marammat", "Kirayedar chat", "Hisab", "Muaaina", "Hawala", "Deposit", "Dastavez", "Insurance", "Manager", "Dawatain", "Muahide", "Itlaat", "Activity", "AI madadgar", "Subscription", "Yaad dahani", "Idara", "Madad", "Settings"],
+      ["Marammat report aur intezam", "Kirayedari ke pegham", "Aamdani, kharch aur statement", "Muaaine ki tareekh", "Dakhle aur khuruj ka record", "Security deposit ka tasfiya", "Upload aur miad", "Policy aur shart", "Property par kisi ko muqarrar karein", "Naye ya maujooda kirayedar ko bulayein", "Tajdeed ya kiraya tabdeel", "Aap ke role ki itlaat", "Waqiat jo badal nahi sakte", "Apni properties ke bare mein poochhein", "Plan, billing aur invoice", "Kiraye aur bill ki yaad kab jaye", "Business account aur members", "Platform team ko ticket", "Profile, session aur sign out"],
+    ),
   }),
   ar: fill({
     menu: "القائمة",
@@ -358,6 +375,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "إيجار متأخر · الاستحقاق {date}",
     proofToReview: "إثبات دفع بانتظار المراجعة",
     dueOn: "الاستحقاق {date}",
+    links: links(
+      ["الصيانة", "دردشة العقد", "الحسابات", "المعاينات", "التسليم", "العربون", "المستندات", "التأمين", "المديرون", "الدعوات", "العقود", "التنبيهات", "سجل النشاط", "المساعد الذكي", "الاشتراك", "التذكيرات", "المنظمة", "الدعم", "الإعدادات"],
+      ["الإبلاغ عن الصيانة ومتابعتها", "رسائل العقد", "الدخل والمصروفات والكشوف", "سجل المعاينات", "سجل الدخول والخروج", "تسوية العربون", "الملفات وتنبيهات الانتهاء", "إضافة وثيقة والشرط", "تعيين شخص لعقار", "دعوة مستأجر جديد أو حالي", "تجديد الإيجار أو تعديله", "تنبيهات دورك", "أحداث لا يمكن تعديلها", "اسأل عن عقاراتك", "الخطة والفوترة والفواتير", "متى تُرسل تذكيرات الإيجار والفواتير", "حساب الشركة والأعضاء", "فتح تذكرة لفريق المنصة", "الملف والجلسات وتسجيل الخروج"],
+    ),
   }),
   es: fill({
     menu: "Menú",
@@ -409,6 +430,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "Alquiler vencido · vence {date}",
     proofToReview: "Comprobante por revisar",
     dueOn: "Vence {date}",
+    links: links(
+      ["Reparaciones", "Chat del alquiler", "Cuentas", "Inspecciones", "Entrega", "Depósito", "Documentos", "Seguro", "Gestores", "Invitaciones", "Contratos", "Avisos", "Registro de actividad", "Asistente de IA", "Suscripción", "Recordatorios", "Organización", "Soporte", "Ajustes"],
+      ["Avisar y gestionar reparaciones", "Mensajes del alquiler", "Ingresos, gastos y estados", "Historial de inspecciones", "Registro de entrada y salida", "Liquidar el depósito", "Archivos y avisos de vencimiento", "Añadir una póliza y el requisito", "Asignar a alguien a un inmueble", "Invitar a un inquilino nuevo o existente", "Renovar o ajustar el alquiler", "Avisos de tu rol", "Hechos que no se pueden editar", "Preguntar por tus inmuebles", "Plan, facturación y facturas", "Cuándo salen los avisos de alquiler y facturas", "Cuenta de empresa y miembros", "Abrir un ticket al equipo", "Perfil, sesiones y cierre"],
+    ),
   }),
   fr: fill({
     menu: "Menu",
@@ -460,6 +485,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "Loyer en retard · échéance {date}",
     proofToReview: "Preuve de paiement à vérifier",
     dueOn: "Échéance {date}",
+    links: links(
+      ["Réparations", "Discussion du bail", "Comptes", "Inspections", "Remise des clés", "Dépôt", "Documents", "Assurance", "Gestionnaires", "Invitations", "Contrats", "Notifications", "Journal", "Assistant IA", "Abonnement", "Rappels", "Organisation", "Assistance", "Réglages"],
+      ["Signaler et suivre les réparations", "Messages du bail", "Revenus, dépenses et relevés", "Historique des inspections", "État des lieux d'entrée et de sortie", "Régler le dépôt de garantie", "Fichiers et alertes d'expiration", "Ajouter une police et l'exigence", "Désigner quelqu'un pour un bien", "Inviter un locataire nouveau ou existant", "Renouveler ou ajuster le loyer", "Alertes de votre rôle", "Événements qui ne se modifient pas", "Questions sur vos biens", "Forfait, facturation et factures", "Quand partent les rappels de loyer et de factures", "Compte professionnel et membres", "Ouvrir un ticket pour l'équipe", "Profil, sessions et déconnexion"],
+    ),
   }),
   pt: fill({
     menu: "Menu",
@@ -511,6 +540,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "Aluguel em atraso · vence {date}",
     proofToReview: "Comprovante para rever",
     dueOn: "Vence {date}",
+    links: links(
+      ["Reparos", "Chat do aluguel", "Contas", "Vistorias", "Entrega", "Caução", "Documentos", "Seguro", "Gestores", "Convites", "Contratos", "Notificações", "Registro de atividade", "Assistente de IA", "Assinatura", "Lembretes", "Organização", "Suporte", "Configurações"],
+      ["Relatar e gerir reparos", "Mensagens do contrato", "Receitas, despesas e extratos", "Histórico de vistorias", "Registro de entrada e saída", "Acertar o caução", "Envios e alertas de vencimento", "Adicionar uma apólice e a exigência", "Designar alguém para um imóvel", "Convidar um inquilino novo ou existente", "Renovar ou ajustar o aluguel", "Alertas do seu papel", "Eventos que não podem ser editados", "Perguntar sobre os seus imóveis", "Plano, cobrança e faturas", "Quando saem os lembretes de aluguel e contas", "Conta da empresa e membros", "Abrir um ticket para a equipe", "Perfil, sessões e sair"],
+    ),
   }),
   ru: fill({
     menu: "Меню",
@@ -562,6 +595,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "Аренда просрочена · срок {date}",
     proofToReview: "Подтверждение оплаты на проверке",
     dueOn: "Срок {date}",
+    links: links(
+      ["Ремонт", "Чат аренды", "Счета", "Осмотры", "Передача", "Залог", "Документы", "Страхование", "Управляющие", "Приглашения", "Договоры", "Уведомления", "Журнал", "ИИ-помощник", "Подписка", "Напоминания", "Организация", "Поддержка", "Настройки"],
+      ["Сообщать о ремонте и вести его", "Сообщения по договору", "Доход, расходы и выписки", "История осмотров", "Запись заезда и выезда", "Рассчитать залог", "Загрузки и сроки", "Добавить полис и требование", "Назначить человека на объект", "Пригласить нового или текущего арендатора", "Продлить или изменить аренду", "Оповещения вашей роли", "События, которые нельзя изменить", "Спросить о своих объектах", "План, оплата и счета", "Когда уходят напоминания об аренде и счетах", "Бизнес-аккаунт и участники", "Открыть заявку команде", "Профиль, сеансы и выход"],
+    ),
   }),
   zh: fill({
     menu: "菜单",
@@ -613,6 +650,10 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "租金逾期 · 到期 {date}",
     proofToReview: "付款凭证待审核",
     dueOn: "到期 {date}",
+    links: links(
+      ["维修", "租约聊天", "账目", "检查", "交接", "押金", "文件", "保险", "管家", "邀请", "合同", "通知", "活动记录", "AI 助手", "订阅", "提醒设置", "组织", "支持", "设置"],
+      ["报修和处理维修", "租约上的消息", "收入、支出和报表", "按日期的检查记录", "入住和退房记录", "结算押金", "上传和到期提醒", "保单和要求", "把房源交给某人", "邀请新的或现有租客", "续约或调整租金", "你这个角色的提醒", "不能修改的记录", "询问你能看的房源", "方案、账单和发票", "租金和账单提醒", "公司账户和成员", "给平台团队开单", "资料、会话和退出"],
+    ),
   }),
   bn: fill({
     menu: "মেনু",
@@ -664,12 +705,34 @@ const packs: Record<string, PortalCopy> = {
     rentOverdue: "ভাড়া বকেয়া · তারিখ {date}",
     proofToReview: "পেমেন্ট প্রমাণ দেখতে হবে",
     dueOn: "শেষ তারিখ {date}",
+    links: links(
+      ["মেরামত", "ভাড়ার চ্যাট", "হিসাব", "পরিদর্শন", "হস্তান্তর", "জমা", "নথি", "বীমা", "ম্যানেজার", "আমন্ত্রণ", "চুক্তি", "বিজ্ঞপ্তি", "কার্যক্রম", "AI সহায়ক", "সাবস্ক্রিপশন", "অনুস্মারক", "প্রতিষ্ঠান", "সহায়তা", "সেটিংস"],
+      ["মেরামত জানান এবং পরিচালনা করুন", "ভাড়ার বার্তা", "আয়, খরচ এবং বিবরণী", "পরিদর্শনের ইতিহাস", "প্রবেশ ও প্রস্থানের রেকর্ড", "জামানত নিষ্পত্তি", "আপলোড এবং মেয়াদ সতর্কতা", "পলিসি এবং শর্ত যোগ করুন", "সম্পত্তিতে কাউকে দায়িত্ব দিন", "নতুন বা বর্তমান ভাড়াটেকে আমন্ত্রণ", "নবায়ন বা ভাড়া সমন্বয়", "আপনার ভূমিকার সতর্কতা", "যে ঘটনা বদলানো যায় না", "আপনার সম্পত্তি নিয়ে জিজ্ঞাসা", "প্ল্যান, বিল এবং চালান", "ভাড়া ও বিলের অনুস্মারক কখন যাবে", "ব্যবসায়িক অ্যাকাউন্ট ও সদস্য", "প্ল্যাটফর্ম দলকে টিকিট", "প্রোফাইল, সেশন এবং সাইন আউট"],
+    ),
   }),
 };
 
+const actionWords: Record<string, Pick<PortalCopy, "add" | "edit" | "remove" | "save" | "identity" | "identityHint">> = {
+  ur: { add: "شامل کریں", edit: "ترمیم", remove: "ہٹائیں", save: "محفوظ کریں", identity: "میری شناخت", identityHint: "شناختی دستاویز اور ایمرجنسی رابطہ" },
+  hi: { add: "जोड़ें", edit: "संपादित करें", remove: "हटाएँ", save: "सहेजें", identity: "मेरी पहचान", identityHint: "पहचान पत्र और आपात संपर्क" },
+  "ur-Latn": { add: "Shamil karein", edit: "Tabdeel", remove: "Hataen", save: "Mehfooz karein", identity: "Meri shanakht", identityHint: "ID aur emergency contact" },
+  es: { add: "Añadir", edit: "Editar", remove: "Quitar", save: "Guardar", identity: "Mi identidad", identityHint: "Documento y contacto de emergencia" },
+  fr: { add: "Ajouter", edit: "Modifier", remove: "Retirer", save: "Enregistrer", identity: "Mon identité", identityHint: "Pièce d'identité et contact d'urgence" },
+  pt: { add: "Adicionar", edit: "Editar", remove: "Remover", save: "Salvar", identity: "Minha identidade", identityHint: "Documento e contato de emergência" },
+  ru: { add: "Добавить", edit: "Изменить", remove: "Удалить", save: "Сохранить", identity: "Мои документы", identityHint: "Удостоверение и экстренный контакт" },
+  zh: { add: "添加", edit: "编辑", remove: "删除", save: "保存", identity: "我的身份", identityHint: "证件和紧急联系人" },
+  bn: { add: "যোগ করুন", edit: "সম্পাদনা", remove: "সরান", save: "সংরক্ষণ", identity: "আমার পরিচয়", identityHint: "পরিচয়পত্র এবং জরুরি যোগাযোগ" },
+};
+
+export function linkText(copy: PortalCopy, href: string, fallback: { label: string; hint: string }) {
+  if (href === "/portal/identity") return { label: copy.identity, hint: copy.identityHint };
+  return { label: copy.links[href]?.label ?? fallback.label, hint: copy.links[href]?.hint ?? fallback.hint };
+}
+
 export function portalCopy(code: string | null | undefined): PortalCopy {
   const language = normalizeLanguage(code) ?? "en";
-  return packs[language] ?? en;
+  const pack = packs[language] ?? en;
+  return { ...pack, ...(actionWords[language] ?? {}) };
 }
 
 export function fillTemplate(template: string, values: Record<string, string | number>) {

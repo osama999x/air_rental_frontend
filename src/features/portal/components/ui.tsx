@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Phrase } from "./phrase";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { PaidChip } from "@/components/motion/paid-chip";
 import { TiltCard } from "@/components/motion/primitives";
@@ -76,7 +77,7 @@ export function Notice({ message, tone = "error" }: { message: string; tone?: "e
           <path className="check-draw" d="M3 8.5 6.2 11.5 13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ) : null}
-      {message}
+      <Phrase text={message} />
     </p>
   );
 }
@@ -85,11 +86,11 @@ export function EmptyState({ title, body, href, label }: { title: string; body: 
   return (
     <TiltCard className="rounded-[24px] bg-card px-5 py-8 text-center">
       <EmptyGlyph title={title} />
-      <h2 className="text-lg font-semibold text-navy">{title}</h2>
-      <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
+      <h2 className="text-lg font-semibold text-navy"><Phrase text={title} /></h2>
+      <p className="mt-2 text-sm leading-6 text-muted"><Phrase text={body} /></p>
       {href && label ? (
         <Link href={href} className="mt-5 inline-flex h-11 items-center rounded-full bg-accent px-5 text-sm font-medium text-white">
-          {label}
+          <Phrase text={label} />
         </Link>
       ) : null}
     </TiltCard>
@@ -218,7 +219,7 @@ export function Field({
 }) {
   return (
     <label className="grid gap-1.5 text-sm font-medium text-navy">
-      {label}
+      <Phrase text={label} />
       {children}
     </label>
   );
@@ -230,7 +231,7 @@ export const fieldClass =
 export function BackLink({ href, label = "Back" }: { href: string; label?: string }) {
   return (
     <Link href={href} className="mb-3 inline-flex text-sm font-medium text-accent-ink">
-      {label}
+      <Phrase text={label} />
     </Link>
   );
 }

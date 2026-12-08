@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
+import { usePhrase } from "@/features/portal/components/phrase";
 import { parseTheme, themeCookie, type ThemeChoice } from "@/lib/theme";
 
 const themeEvent = "air-theme-change";
@@ -18,8 +19,9 @@ export function ThemeProvider({
 
 export function ThemeChoiceControl() {
   const choice = useThemeChoice();
+  const phrase = usePhrase();
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Theme">
+    <div className="flex flex-wrap gap-2" role="group" aria-label={phrase("Theme")}>
       {(["light", "dark", "system"] as const).map((option) => (
         <button
           key={option}
@@ -30,7 +32,7 @@ export function ThemeChoiceControl() {
             choice === option ? "border-accent bg-accent text-accent-foreground" : "border-line bg-card text-navy"
           }`}
         >
-          {option === "light" ? "Light" : option === "dark" ? "Dark" : "System"}
+          {phrase(option === "light" ? "Light" : option === "dark" ? "Dark" : "System")}
         </button>
       ))}
     </div>

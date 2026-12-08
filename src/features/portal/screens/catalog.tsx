@@ -6,7 +6,9 @@ import {
   decideBillProof,
   decideProof,
   deleteChatMessage,
+  deletePropertyMedia,
   extractDocument,
+  withdrawRentPayment,
   logoutAll,
   markChatRead,
   markNotificationRead,
@@ -23,7 +25,7 @@ import { readAvatarDataUrl } from "@/features/portal/avatar";
 import { ThemeChoiceControl } from "@/components/theme/theme-toggle";
 import { PortalIcon } from "@/features/portal/components/icons";
 import { linksFor } from "@/features/portal/nav";
-import { portalCopy } from "@/features/portal/portal-copy";
+import { linkText, portalCopy } from "@/features/portal/portal-copy";
 import { OpenInviteForm } from "@/features/portal/components/invite-tools";
 import { readOnboarding, readPortalProfile } from "@/features/portal/session";
 import type { NamedRecord, PortalProfile } from "@/features/portal/types";
@@ -51,21 +53,29 @@ import {
 } from "../components/api-forms";
 import {
   AgreementForms,
+  AssignmentEditor,
   AssistantForm,
+  BillEditor,
   BillForm,
   ChatForm,
   DepositForm,
+  DocumentEditor,
+  ExpenseEditor,
   ExpenseForm,
   HandoverForm,
   InspectionForm,
   IdentityDecisionForm,
   IdentityForm,
+  InsuranceEditor,
   InsuranceForm,
   TenantIdentityForm,
   InviteForm,
   ManagerForm,
   PaymentForm,
   PropertyForm,
+  RentRecordEditor,
+  RentScheduleEditor,
+  RepairEditor,
   ReminderForm,
   RentScheduleReminderForm,
   RepairForm,
@@ -73,10 +83,12 @@ import {
 } from "../components/work-forms";
 import { money } from "../components/home-screen";
 import { PropertyPhoto } from "../components/loader";
+import { Phrase } from "../components/phrase";
 import { BackLink, Chip, EmptyState, MoneyCard, Notice, PageTitle, RecordLink, Screen, StatRow, labelize, statusTone } from "../components/ui";
 
 export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) {
   const profile = await readPortalProfile();
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>(rentStatus ? `/properties?rentStatus=${encodeURIComponent(rentStatus)}` : "/properties");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   const tenant = profile?.activeRole === "TENANT";
@@ -84,9 +96,9 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
   const category = me && me.ok ? me.data.tenantProfile?.category : undefined;
   const title = tenant
     ? category === "BUSINESS"
-      ? `My rented locations (${rows.length})`
-      : "Your rented properties"
-    : "Your properties";
+      ? `${copy.properties} (${rows.length})`
+      : copy.properties
+    : copy.properties;
   return (
     <Screen>
       <PageTitle
@@ -95,7 +107,7 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
         action={
           tenant ? undefined : (
             <Link href="/portal/properties/new" className="text-sm font-semibold text-accent-ink">
-              Add
+              {copy.add}
             </Link>
           )
         }
@@ -136,7 +148,7 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
           title={rentStatus ? "No properties in that rent status" : "No properties yet"}
           body={rentStatus ? "A property appears here when one of its rent records is due or overdue." : "Add a house, apartment, shop, or office. The visible code, such as APT-1, is assigned when it is saved."}
           href={rentStatus ? undefined : "/portal/properties/new"}
-          label={rentStatus ? undefined : "Add property"}
+          label={rentStatus ? undefined : copy.addProperty}
         />
       )}
     </Screen>
@@ -144,6 +156,7 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
 }
 
 export async function NewPropertyScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const [countries, units, currencies, organizations] = await Promise.all([
     portalCall<unknown>("/countries", { auth: false }),
     portalCall<unknown>("/measurement-units"),
@@ -160,7 +173,7 @@ export async function NewPropertyScreen() {
   return (
     <Screen>
       <BackLink href="/portal/properties" />
-      <PageTitle kicker="STEP 1 OF 3" title="Add property" />
+      <PageTitle kicker="STEP 1 OF 3" title={copy.addProperty} />
       <p className="mb-4 text-sm leading-6 text-muted">
         Choose the type, then the country, city, and local size. The permanent id stays hidden. The visible code is generated for you.
       </p>
@@ -221,7 +234,7 @@ export async function PropertyDetailScreen({ id, notice }: { id: string; notice?
         <Link className="rounded-2xl bg-card px-4 py-3 text-center leading-5 text-navy" href="/portal/bills">Bills</Link>
         <Link className="rounded-2xl bg-card px-4 py-3 text-center leading-5 text-navy" href="/portal/repairs/new">Report a repair</Link>
       </div>
-      <PropertyPhotos media={item.media} />
+      <PropertyPhotos media={item.media} propertyId={id} />
       {ownerView ? (
         <>
           <PropertyMediaForm id={id} />
@@ -258,7 +271,7 @@ export async function PropertyDetailScreen({ id, notice }: { id: string; notice?
                 <form action={revokeInvitation}>
                   <input type="hidden" name="id" value={String(invite.id)} />
                   <input type="hidden" name="returnTo" value={`/portal/properties/${id}`} />
-                  <button className="font-semibold text-notice-err">Revoke</button>
+                  <button className="font-semibold text-notice-err"><Phrase text="Revoke" /></button>
                 </form>
               </li>
             ))}
@@ -272,6 +285,7 @@ export async function PropertyDetailScreen({ id, notice }: { id: string; notice?
 export async function RentScreen() {
   await connection();
   const profile = await readPortalProfile();
+  const copy = portalCopy((await readOnboarding()).language);
   const today = new Date().toISOString().slice(0, 10);
   const month = today.slice(0, 7);
   const monthStart = `${today.slice(0, 8)}01`;
@@ -294,7 +308,7 @@ export async function RentScreen() {
     <Screen>
       <PageTitle
         kicker="RENT"
-        title="Rent"
+        title={copy.rent}
         action={
           <a className="text-sm font-semibold text-accent-ink" href={`/portal/export/statement?from=${monthStart}&to=${today}&format=csv`}>
             Export
@@ -334,6 +348,9 @@ export async function RentScreen() {
             <li key={String(item.data.id)} className="rounded-[22px] bg-card p-4 text-sm">
               <p className="font-semibold text-navy">{money(String(item.data.amount ?? ""))} · due day {String(item.data.dueDay ?? "")}</p>
               <p className="mt-1 text-muted">Grace {String(item.data.graceDays ?? 0)} days · {String(item.data.startDate ?? "")} to {String(item.data.endDate ?? "open")}</p>
+              {profile?.activeRole === "TENANT" ? null : (
+                <RentScheduleEditor tenancyId={String(item.data.tenancyId ?? tenancyRows[index]?.id ?? "")} amount={String(item.data.amount ?? "")} dueDay={String(item.data.dueDay ?? "")} graceDays={String(item.data.graceDays ?? 0)} />
+              )}
             </li>
           ) : <li key={tenancyRows[index]?.id ?? index} className="text-sm text-muted">{item.message}</li>)}
         </ul>
@@ -385,6 +402,7 @@ export async function RentScreen() {
 }
 
 export async function RentDetailScreen({ id, role, notice }: { id: string; role: PortalProfile["activeRole"]; notice?: string }) {
+  const copy = portalCopy((await readOnboarding()).language);
   const [record, timeline, obligations] = await Promise.all([
     portalCall<NamedRecord>(`/rent/records/${id}`),
     portalCall<unknown>(`/rent/records/${id}/timeline`),
@@ -409,7 +427,7 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
     <Screen>
       <BackLink href="/portal/rent" />
       {notice ? <Notice message={notice} /> : null}
-      <PageTitle title="Rent transaction" kicker={kicker} />
+      <PageTitle title={copy.rent} kicker={kicker} />
       <div className="rounded-[24px] bg-card p-4">
         <p className="text-3xl font-semibold text-navy">{money(String(row.amountDue ?? row.amount ?? ""))}</p>
         <p className="mt-1 text-sm text-muted">
@@ -438,6 +456,13 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
               <p className="mt-1 text-muted">{labelize(String(transaction.status ?? ""))}{transaction.paidOn ? ` · ${transaction.paidOn}` : ""}</p>
               {transaction.file || proof ? <a className="mt-2 inline-block font-semibold text-accent-ink" href={`/portal/files/rent/payments/${proofId || transaction.id}/download`}>Open file</a> : null}
               {receipt?.id ? <a className="mt-2 ml-3 inline-block font-semibold text-accent-ink" href={`/portal/files/rent/receipts/${receipt.id}/download`}>Receipt</a> : null}
+              {role === "TENANT" && String(transaction.status) === "SUBMITTED" ? (
+                <form action={withdrawRentPayment} className="mt-2">
+                  <input type="hidden" name="id" value={String(proofId || transaction.id)} />
+                  <input type="hidden" name="recordId" value={id} />
+                  <button className="font-semibold text-notice-err"><Phrase text="Withdraw proof" /></button>
+                </form>
+              ) : null}
               {proofId && role !== "TENANT" && ["SUBMITTED", "UNDER_REVIEW"].includes(String(transaction.status ?? proof?.status ?? "")) ? (
                 <form action={decideProof} className="mt-3 grid gap-2">
                   <input type="hidden" name="proofId" value={String(proofId)} />
@@ -479,6 +504,7 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
           <div>
             <h2 className="mb-3 text-lg font-semibold text-navy">Record a confirmed payment</h2>
             <PaymentForm id={id} remaining={String(row.amountRemaining ?? row.remaining ?? row.amountDue ?? row.amount ?? "")} />
+            <RentRecordEditor record={row} />
           </div>
         ) : null}
       </div>
@@ -487,11 +513,12 @@ export async function RentDetailScreen({ id, role, notice }: { id: string; role:
 }
 
 export async function BillsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/bills");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   return (
     <Screen>
-      <PageTitle kicker="BILLS" title="Bills" action={<Link href="/portal/bills/new" className="text-sm font-semibold text-accent-ink">Add</Link>} />
+      <PageTitle kicker="BILLS" title={copy.bills} action={<Link href="/portal/bills/new" className="text-sm font-semibold text-accent-ink">{copy.add}</Link>} />
       {!result.ok ? <Notice message={result.message} /> : null}
       {rows.length ? (
         <ul className="grid gap-3">
@@ -516,6 +543,7 @@ export async function BillsScreen() {
 }
 
 export async function NewBillScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const [properties, providers] = await Promise.all([
     portalCall<unknown>("/properties"),
     portalCall<unknown>("/utility-providers"),
@@ -523,7 +551,7 @@ export async function NewBillScreen() {
   return (
     <Screen>
       <BackLink href="/portal/bills" />
-      <PageTitle title="Add a bill" />
+      <PageTitle title={copy.bills} />
       <BillForm properties={asList(properties.ok ? properties.data : [])} providers={asList(providers.ok ? providers.data : [])} />
     </Screen>
   );
@@ -572,16 +600,18 @@ export async function BillDetailScreen({ id, role, notice }: { id: string; role:
         ))}
       </ul>
       <BillProofForm id={id} amount={String(bill.amount ?? "")} />
+      {role !== "TENANT" ? <BillEditor bill={bill} /> : null}
     </Screen>
   );
 }
 
 export async function RepairsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/maintenance");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   return (
     <Screen>
-      <PageTitle kicker="REPAIRS" title="Repairs" action={<Link href="/portal/repairs/new" className="text-sm font-semibold text-accent-ink">Report</Link>} />
+      <PageTitle kicker="REPAIRS" title={copy.repairs} action={<Link href="/portal/repairs/new" className="text-sm font-semibold text-accent-ink">{copy.reportIssue}</Link>} />
       {!result.ok ? <Notice message={result.message} /> : null}
       {rows.length ? (
         <ul className="grid gap-3">
@@ -599,17 +629,19 @@ export async function RepairsScreen() {
 }
 
 export async function NewRepairScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const properties = await portalCall<unknown>("/properties");
   return (
     <Screen>
       <BackLink href="/portal/repairs" />
-      <PageTitle title="Report an issue" />
+      <PageTitle title={copy.reportIssue} />
       <RepairForm properties={asList(properties.ok ? properties.data : [])} />
     </Screen>
   );
 }
 
 export async function RepairDetailScreen({ id, role, notice }: { id: string; role: PortalProfile["activeRole"]; notice?: string }) {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<NamedRecord>(`/maintenance/${id}`);
   if (!result.ok) return <Screen><BackLink href="/portal/repairs" /><Notice message={result.message} /></Screen>;
   const item = result.data;
@@ -618,7 +650,7 @@ export async function RepairDetailScreen({ id, role, notice }: { id: string; rol
     <Screen>
       <BackLink href="/portal/repairs" />
       {notice ? <Notice message={notice} /> : null}
-      <PageTitle title="Repair detail" />
+      <PageTitle title={copy.repairs} />
       <p className="text-sm leading-6 text-navy">{String(item.description ?? "")}</p>
       <div className="mt-3"><Chip tone={statusTone(String(item.status ?? ""))}>{labelize(String(item.status ?? "NEW"))}</Chip></div>
       {Array.isArray(item.attachments) ? (
@@ -633,6 +665,7 @@ export async function RepairDetailScreen({ id, role, notice }: { id: string; rol
         </ul>
       ) : null}
       <RepairFileForm id={id} />
+      <RepairEditor repair={item} />
       {role === "OWNER" ? (
         <form action={transitionRepair} className="mt-5 grid gap-3">
           <input type="hidden" name="id" value={id} />
@@ -668,8 +701,8 @@ export async function MoreScreen({ profile }: { profile: PortalProfile }) {
                 <PortalIcon name={link.icon} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-navy">{copy.links[link.href]?.label ?? link.label}</span>
-                <span className="mt-0.5 block truncate text-sm text-muted">{copy.links[link.href]?.hint ?? link.hint}</span>
+                <span className="block font-semibold text-navy">{linkText(copy, link.href, link).label}</span>
+                <span className="mt-0.5 block truncate text-sm text-muted">{linkText(copy, link.href, link).hint}</span>
               </span>
               <PortalIcon name="chevron" className="h-4 w-4 shrink-0 text-muted" />
             </Link>
@@ -719,6 +752,7 @@ export async function SimpleListScreen({
 }
 
 export async function InvitationsScreen({ notice }: { notice?: string } = {}) {
+  const copy = portalCopy((await readOnboarding()).language);
   const [invitations, properties] = await Promise.all([
     portalCall<unknown>("/tenancies/invitations"),
     portalCall<unknown>("/properties"),
@@ -726,7 +760,7 @@ export async function InvitationsScreen({ notice }: { notice?: string } = {}) {
   const outgoing = asList<NamedRecord>(invitations.ok ? invitations.data : []).filter((row) => row.direction !== "incoming");
   return (
     <Screen>
-      <PageTitle kicker="INVITE" title="Invitations" />
+      <PageTitle kicker="INVITE" title={copy.links["/portal/invitations"].label} />
       {notice ? <Notice message={notice} /> : null}
       <p className="mb-4 text-sm leading-6 text-muted">Send a contact invite, or share a secure link and its QR code. A pending invite can be revoked. Accept marks the tenancy accepted. The property becomes rented when you activate it.</p>
       {!invitations.ok ? <Notice message={invitations.message} /> : null}
@@ -743,7 +777,7 @@ export async function InvitationsScreen({ notice }: { notice?: string } = {}) {
             <form action={revokeInvitation}>
               <input type="hidden" name="id" value={String(invite.id)} />
               <input type="hidden" name="returnTo" value="/portal/invitations" />
-              <button className="font-semibold text-notice-err">Revoke</button>
+              <button className="font-semibold text-notice-err"><Phrase text="Revoke" /></button>
             </form>
           </li>
         )) : <li className="text-sm text-muted">No pending invitations.</li>}
@@ -753,6 +787,7 @@ export async function InvitationsScreen({ notice }: { notice?: string } = {}) {
 }
 
 export async function IdentityScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const [documents, me] = await Promise.all([
     portalCall<unknown>("/users/me/identity-documents"),
     portalCall<{ tenantProfile?: NamedRecord }>("/users/me"),
@@ -761,7 +796,7 @@ export async function IdentityScreen() {
   const profile = me.ok ? me.data.tenantProfile : undefined;
   return (
     <Screen>
-      <PageTitle kicker="IDENTITY" title="My identity" />
+      <PageTitle kicker="IDENTITY" title={copy.identity} />
       <p className="mb-4 text-sm leading-6 text-muted">Add the number and a photo or PDF for each side. The file is stored encrypted. Your landlord can see the type, side, and verification status.</p>
       {!documents.ok ? <Notice message={documents.message} /> : null}
       <ul className="mb-6 grid gap-2">
@@ -787,6 +822,7 @@ export async function IdentityScreen() {
 }
 
 export async function AgreementsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const profile = await readPortalProfile();
   const canEdit = profile?.activeRole !== "TENANT";
   const tenancies = await portalCall<unknown>("/tenancies?expiringWithinDays=60");
@@ -797,7 +833,7 @@ export async function AgreementsScreen() {
   const due = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
   return (
     <Screen>
-      <PageTitle kicker="AGREEMENT" title="Agreements" />
+      <PageTitle kicker="AGREEMENT" title={copy.agreements} />
       {!tenancies.ok ? <Notice message={tenancies.message} /> : null}
       <h2 className="mb-3 text-lg font-semibold text-navy">Agreement renewals</h2>
       <ul className="mb-6 grid gap-2">
@@ -827,18 +863,21 @@ export async function AgreementsScreen() {
 
 export async function AccountsScreen() {
   await connection();
+  const copy = portalCopy((await readOnboarding()).language);
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = `${today.slice(0, 8)}01`;
   const properties = await portalCall<unknown>("/properties");
   const rows = asList<NamedRecord>(properties.ok ? properties.data : []);
   const first = rows[0];
-  const [summary, statement] = await Promise.all([
+  const [summary, statement, expenseLists] = await Promise.all([
     first ? portalCall<NamedRecord>(`/finances/properties/${first.id}`) : Promise.resolve(null),
     portalCall<NamedRecord>(`/rent/statement?from=${monthStart}&to=${today}`),
+    Promise.all(rows.slice(0, 8).map((property) => portalCall<unknown>(`/finances/expenses?propertyId=${property.id}`))),
   ]);
+  const expenses = expenseLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
-      <PageTitle kicker="ACCOUNTS" title="Accounts" />
+      <PageTitle kicker="ACCOUNTS" title={copy.links["/portal/accounts"].label} />
       {summary && !summary.ok ? <Notice message={summary.message} /> : null}
       {statement.ok || (!rows.length && /cannot view this statement/i.test(statement.message)) ? (
         <dl className="mb-4 grid gap-3 rounded-[24px] bg-card p-4 text-sm">
@@ -858,6 +897,14 @@ export async function AccountsScreen() {
           <Fact label="Formula" value={String(summary.data.formula ?? "")} />
         </dl>
       ) : null}
+      <h2 className="text-lg font-semibold text-navy">Expenses</h2>
+      {expenses.length ? (
+        <ul className="mb-4 grid gap-2">
+          {expenses.map((expense) => <ExpenseEditor key={expense.id} expense={expense} />)}
+        </ul>
+      ) : (
+        <p className="mb-4 text-sm text-muted">Recorded expenses can be edited or removed here.</p>
+      )}
       <h2 className="text-lg font-semibold text-navy">Add expense</h2>
       <ExpenseForm properties={rows} />
     </Screen>
@@ -865,6 +912,7 @@ export async function AccountsScreen() {
 }
 
 export async function ChatScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const tenancies = await portalCall<unknown>("/tenancies");
   const first = asList<NamedRecord>(tenancies.ok ? tenancies.data : [])[0];
   const thread = first ? await portalCall<NamedRecord>(`/chat/tenancies/${first.id}`) : null;
@@ -872,7 +920,7 @@ export async function ChatScreen() {
   const messages = threadId ? await portalCall<unknown>(`/chat/threads/${threadId}/messages`) : null;
   return (
     <Screen>
-      <PageTitle kicker="CHAT" title="Tenancy chat" />
+      <PageTitle kicker="CHAT" title={copy.links["/portal/chat"].label} />
       {!tenancies.ok ? <Notice message={tenancies.message} /> : null}
       {thread && !thread.ok ? <Notice message={thread.message} /> : null}
       {!first ? <EmptyState title="No tenancy chat" body="Chat opens once a tenancy exists." /> : null}
@@ -894,6 +942,7 @@ export async function ChatScreen() {
 }
 
 export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
+  const copy = portalCopy((await readOnboarding()).language);
   const [me, sessions] = await Promise.all([
     portalCall<{
       user?: NamedRecord & { phone?: string; preferredLanguage?: string; updatedAt?: string; avatar?: { url?: string } | null };
@@ -916,8 +965,8 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
   const avatarSrc = user?.avatar ? await readAvatarDataUrl() : null;
   return (
     <Screen>
-      <PageTitle title="Settings" />
-      <h2 className="mb-3 text-lg font-semibold text-navy">Theme</h2>
+      <PageTitle title={copy.links["/portal/settings"].label} />
+      <h2 className="mb-3 text-lg font-semibold text-navy"><Phrase text="Theme" /></h2>
       <div className="mb-6">
         <ThemeChoiceControl />
       </div>
@@ -933,27 +982,27 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
         emergencyContactRelationship={String(roleProfile?.emergencyContactRelationship ?? "")}
         profile={{ ...profile, firstName: String(user?.firstName ?? profile.firstName), lastName: String(user?.lastName ?? profile.lastName) }}
       />
-      {phone ? <p className="mt-3 text-sm text-muted">Phone on file: {phone}</p> : null}
+      {phone ? <p className="mt-3 text-sm text-muted"><Phrase text="Phone on file" />: {phone}</p> : null}
       <PhoneForms />
-      <h2 className="mt-8 text-lg font-semibold text-navy">Sessions</h2>
+      <h2 className="mt-8 text-lg font-semibold text-navy"><Phrase text="Sessions" /></h2>
       <ul className="mt-3 grid gap-2">
         {asList<NamedRecord>(sessions.ok ? sessions.data : []).map((session) => (
           <li key={session.id} className="flex items-center justify-between rounded-2xl bg-card px-4 py-3 text-sm">
-            <span className="text-navy">{String(session.deviceName ?? "Device")} · {String(session.platform ?? "")}</span>
-            {session.revokedAt ? <span className="text-muted">Revoked</span> : (
+            <span className="text-navy">{session.deviceName ? String(session.deviceName) : <Phrase text="Device" />} · {String(session.platform ?? "")}</span>
+            {session.revokedAt ? <span className="text-muted"><Phrase text="Revoked" /></span> : (
               <form action={revokeSession}>
                 <input type="hidden" name="id" value={session.id} />
-                <button className="font-semibold text-accent-ink">Revoke</button>
+                <button className="font-semibold text-accent-ink"><Phrase text="Revoke" /></button>
               </form>
             )}
           </li>
         ))}
       </ul>
       <form action={logoutAll} className="mt-4">
-        <button className="h-11 rounded-full border border-line bg-card px-5 text-sm font-medium text-navy">Sign out of every device</button>
+        <button className="h-11 rounded-full border border-line bg-card px-5 text-sm font-medium text-navy"><Phrase text="Sign out of every device" /></button>
       </form>
       <a href="/portal/session/logout" className="mt-3 inline-flex h-11 items-center rounded-full border border-line bg-card px-5 text-sm font-medium text-navy">
-        Sign out
+        <Phrase text="Sign out" />
       </a>
       <DeactivateForm />
     </Screen>
@@ -961,13 +1010,14 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
 }
 
 export async function RemindersScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const [result, rentDefaults] = await Promise.all([
     portalCall<NamedRecord>("/notifications/preferences"),
     portalCall<NamedRecord>("/users/me/reminder-settings"),
   ]);
   return (
     <Screen>
-      <PageTitle title="Reminder settings" />
+      <PageTitle title={copy.links["/portal/reminders"].label} />
       {!result.ok ? <Notice message={result.message} /> : null}
       <ReminderForm preferences={result.ok ? result.data : null} />
       {rentDefaults.ok ? <div className="mt-6"><RentScheduleReminderForm settings={rentDefaults.data} /></div> : null}
@@ -976,10 +1026,11 @@ export async function RemindersScreen() {
 }
 
 export async function AssistantScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const status = await portalCall<{ configured?: boolean; message?: string }>("/ai/status", { auth: false });
   return (
     <Screen>
-      <PageTitle kicker="AI" title="Assistant" />
+      <PageTitle kicker="AI" title={copy.links["/portal/assistant"].label} />
       <p className="mb-4 text-sm leading-6 text-muted">Answers stay inside the properties your role can read.</p>
       {status.ok && status.data.configured === false ? <Notice message="The AI provider is not configured yet. A question returns that configuration state instead of a made-up answer." /> : null}
       <AssistantForm />
@@ -988,10 +1039,11 @@ export async function AssistantScreen() {
 }
 
 export async function SubscriptionScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const [me, invoices] = await Promise.all([portalCall<NamedRecord>("/subscriptions/me"), portalCall<unknown>("/subscriptions/invoices")]);
   return (
     <Screen>
-      <PageTitle kicker="SUBSCRIPTION" title="Plan and billing" />
+      <PageTitle kicker="SUBSCRIPTION" title={copy.links["/portal/subscription"].label} />
       {!me.ok ? <Notice message={me.message} /> : (
         <dl className="grid gap-3 rounded-[24px] bg-card p-4 text-sm">
           <Fact label="Status" value={labelize(String((me.data.subscription as NamedRecord | undefined)?.status ?? me.data.status ?? ""))} />
@@ -1014,13 +1066,14 @@ export async function SubscriptionScreen() {
 }
 
 export async function DocumentsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
   const documentLists = await Promise.all(propertyRows.map((property) => portalCall<unknown>(`/documents?propertyId=${property.id}`)));
   const documents = documentLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
-      <PageTitle kicker="DOCUMENTS" title="Documents" />
+      <PageTitle kicker="DOCUMENTS" title={copy.links["/portal/documents"].label} />
       <p className="mb-4 text-sm text-muted">PDF and image uploads keep an expiry date so a reminder can go out before a document lapses.</p>
       {!properties.ok ? <Notice message={properties.message} /> : null}
       <ul className="grid gap-2">
@@ -1028,6 +1081,7 @@ export async function DocumentsScreen() {
           <li key={doc.id} className="tilt-surface rounded-2xl bg-card px-4 py-3 text-sm">
             <a className="font-semibold text-accent-ink" href={`/portal/files/documents/${doc.id}/download`}>{String(doc.title ?? doc.category ?? "Document")}</a>
             <span className="mt-1 block text-muted">{doc.expiresAt ? `Expires ${String(doc.expiresAt)}` : "No expiry"}</span>
+            <DocumentEditor document={doc} />
             <form action={extractDocument} className="mt-2">
               <input type="hidden" name="id" value={doc.id} />
               <button className="text-sm font-semibold text-navy">Extract with AI</button>
@@ -1041,19 +1095,21 @@ export async function DocumentsScreen() {
 }
 
 export async function InsuranceScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
   const policyLists = await Promise.all(propertyRows.map((property) => portalCall<{ policies?: NamedRecord[] }>(`/insurance?propertyId=${property.id}`)));
   const policies = policyLists.flatMap((result) => (result.ok && Array.isArray(result.data.policies) ? result.data.policies : []));
   return (
     <Screen>
-      <PageTitle title="Insurance" />
+      <PageTitle title={copy.links["/portal/insurance"].label} />
       {!properties.ok ? <Notice message={properties.message} /> : null}
       <ul className="mb-4 grid gap-2">
         {policies.map((policy) => (
           <li key={policy.id} className="rounded-2xl bg-card px-4 py-3 text-sm text-navy">
             {String(policy.providerName ?? "Policy")} · {String(policy.policyNumber ?? "")}
             <span className="mt-1 block text-muted">Ends {String(policy.endDate ?? "—")}</span>
+            <InsuranceEditor policy={policy} />
           </li>
         ))}
       </ul>
@@ -1064,6 +1120,7 @@ export async function InsuranceScreen() {
 
 export async function ManagersScreen({ notice }: { notice?: string } = {}) {
   const profile = await readPortalProfile();
+  const copy = portalCopy((await readOnboarding()).language);
   const managerPortal = profile?.activeRole === "MANAGER";
   const [assignments, properties, mine, activity] = await Promise.all([
     portalCall<unknown>("/managers/assignments"),
@@ -1076,7 +1133,7 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
   const tasks = Array.isArray(portal?.tasks) ? portal.tasks as NamedRecord[] : [];
   return (
     <Screen>
-      <PageTitle title="Managers" />
+      <PageTitle title={copy.links["/portal/managers"].label} />
       {notice ? <Notice message={notice} /> : null}
       {managerPortal ? (
         <>
@@ -1106,11 +1163,12 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
             <span className="font-semibold">{String(manager?.email || "Manager")}</span>
             <span className="mt-1 block text-muted">{labelize(String(row.side ?? ""))} · {labelize(String(row.status ?? "pending"))}</span>
             <span className="mt-1 block text-muted">{Array.isArray(row.permissions) ? row.permissions.join(", ") : ""}</span>
+            {!managerPortal ? <AssignmentEditor assignment={row} properties={asList(properties.ok ? properties.data : [])} /> : null}
             <form action={respondAssignment} className="mt-2 flex gap-2">
               <input type="hidden" name="id" value={row.id} />
-              <button name="intent" value="accept" className="font-semibold text-accent-ink">Accept</button>
-              <button name="intent" value="decline" className="font-semibold text-navy">Decline</button>
-              <button name="intent" value="revoke" className="font-semibold text-notice-err">Revoke</button>
+              <button name="intent" value="accept" className="font-semibold text-accent-ink"><Phrase text="Accept" /></button>
+              <button name="intent" value="decline" className="font-semibold text-navy"><Phrase text="Decline" /></button>
+              <button name="intent" value="revoke" className="font-semibold text-notice-err"><Phrase text="Revoke" /></button>
             </form>
           </li>
           );
@@ -1138,13 +1196,14 @@ export async function ManagersScreen({ notice }: { notice?: string } = {}) {
 }
 
 export async function InspectionsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const properties = await portalCall<unknown>("/properties");
   const propertyRows = asList<NamedRecord>(properties.ok ? properties.data : []);
   const inspectionLists = await Promise.all(propertyRows.map((property) => portalCall<unknown>(`/inspections?propertyId=${property.id}`)));
   const rows = inspectionLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
-      <PageTitle title="Inspection history" />
+      <PageTitle title={copy.links["/portal/inspections"].label} />
       {!properties.ok ? <Notice message={properties.message} /> : null}
       <ul className="grid gap-2">
         {rows.map((row) => (
@@ -1158,13 +1217,14 @@ export async function InspectionsScreen() {
 }
 
 export async function HandoverScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const tenancies = await portalCall<unknown>("/tenancies");
   const tenancyRows = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
   const handoverLists = await Promise.all(tenancyRows.map((tenancy) => portalCall<unknown>(`/handovers?tenancyId=${tenancy.id}`)));
   const rows = handoverLists.flatMap((result) => asList<NamedRecord>(result.ok ? result.data : []));
   return (
     <Screen>
-      <PageTitle title="Handover" />
+      <PageTitle title={copy.links["/portal/handover"].label} />
       {!tenancies.ok ? <Notice message={tenancies.message} /> : null}
       <ul className="grid gap-2">
         {rows.map((row) => (
@@ -1184,10 +1244,11 @@ export async function HandoverScreen() {
 }
 
 export async function DepositScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const tenancies = await portalCall<unknown>("/tenancies");
   return (
     <Screen>
-      <PageTitle title="Deposit settlement" />
+      <PageTitle title={copy.links["/portal/deposit"].label} />
       <p className="mb-2 text-sm text-muted">Record what was received, the approved deductions, and the reason.</p>
       <DepositForm tenancies={asList(tenancies.ok ? tenancies.data : [])} />
     </Screen>
@@ -1195,11 +1256,12 @@ export async function DepositScreen() {
 }
 
 export async function NotificationsScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/notifications");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   return (
     <Screen>
-      <PageTitle kicker="ALERTS" title="Notifications" />
+      <PageTitle kicker="ALERTS" title={copy.links["/portal/notifications"].label} />
       {!result.ok ? <Notice message={result.message} /> : null}
       {rows.length ? (
         <ul className="grid gap-3">
@@ -1222,10 +1284,11 @@ export async function NotificationsScreen() {
 }
 
 export async function SupportScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/support/tickets");
   return (
     <Screen>
-      <PageTitle title="Support" />
+      <PageTitle title={copy.links["/portal/support"].label} />
       {!result.ok ? <Notice message={result.message} /> : null}
       <ul className="mb-6 grid gap-2">
         {asList<NamedRecord>(result.ok ? result.data : []).map((ticket) => (
@@ -1241,11 +1304,12 @@ export async function SupportScreen() {
 }
 
 export async function OrganizationScreen() {
+  const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/organizations");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   return (
     <Screen>
-      <PageTitle title="Organization" />
+      <PageTitle title={copy.links["/portal/organization"].label} />
       {!result.ok ? <Notice message={result.message} /> : null}
       <ul className="mb-6 grid gap-2">
         {rows.map((organization) => (
@@ -1313,7 +1377,7 @@ function placeName(value: unknown) {
   return "";
 }
 
-function PropertyPhotos({ media }: { media: unknown }) {
+function PropertyPhotos({ media, propertyId }: { media: unknown; propertyId?: string }) {
   const files = Array.isArray(media) ? media : [];
   if (!files.length) return null;
   return (
@@ -1334,6 +1398,13 @@ function PropertyPhotos({ media }: { media: unknown }) {
                 {row.originalName || row.kind || "Document"}
               </a>
             )}
+            {propertyId ? (
+              <form action={deletePropertyMedia} className="px-3 py-2">
+                <input type="hidden" name="id" value={row.id} />
+                <input type="hidden" name="propertyId" value={propertyId} />
+                <button className="text-xs font-semibold text-notice-err">Remove</button>
+              </form>
+            ) : null}
           </li>
         );
       })}

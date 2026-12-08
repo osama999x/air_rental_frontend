@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal } from "@/components/motion/modal";
+import { Phrase } from "./phrase";
 
 export function Loader({ label }: { label: string }) {
   return (
@@ -90,8 +91,8 @@ export function FilePicker({ name, accept, required = false }: { name: string; a
   const [fileName, setFileName] = useState("");
   return (
     <label className="form-wide flex h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-dashed border-line-strong bg-card px-4 text-sm">
-      <span className="min-w-0 truncate font-medium text-navy">{fileName || "Choose a file"}</span>
-      <span className="shrink-0 rounded-full bg-accent-faint px-3 py-1 text-xs font-semibold text-accent-ink">Browse</span>
+      <span className="min-w-0 truncate font-medium text-navy">{fileName || <Phrase text="Choose a file" />}</span>
+      <span className="shrink-0 rounded-full bg-accent-faint px-3 py-1 text-xs font-semibold text-accent-ink"><Phrase text="Browse" /></span>
       <input
         name={name}
         type="file"
