@@ -9,7 +9,7 @@ import { OpenInviteForm } from "@/features/portal/components/invite-tools";
 import { PortalIcon } from "@/features/portal/components/icons";
 import { ProfilePhoto } from "@/features/portal/components/loader";
 import { linksFor, tabs } from "@/features/portal/nav";
-import { FormLanguage } from "@/features/portal/components/phrase";
+import { FormLanguage, Phrase } from "@/features/portal/components/phrase";
 import { SignOutLink, WebPush } from "@/features/portal/components/web-push";
 import { linkText, portalCopy, roleTitle, type PortalCopy } from "@/features/portal/portal-copy";
 import type { PortalProfile, PortalRole } from "@/features/portal/types";
@@ -77,11 +77,21 @@ function Sidebar({ profile, language, copy, avatarSrc }: { profile: PortalProfil
           ))}
         </ul>
       </nav>
-      <div className="border-t border-line px-3 py-4">
-        <div className="mb-3"><OpenInviteForm compact /></div>
-        <WebPush />
-        <RoleSwitch profile={profile} language={language} copy={copy} />
-        <SignOutLink className="mt-3 block w-full rounded-2xl px-3 py-2 text-left text-sm font-medium text-muted hover:bg-background hover:text-navy" label={copy.signOut} />
+      <div className="border-t border-line px-3 py-3">
+        <details className="rounded-2xl">
+          <summary className="cursor-pointer list-none rounded-2xl px-3 py-2 text-sm font-medium text-navy hover:bg-background [&::-webkit-details-marker]:hidden">
+            <Phrase text="Open invite" />
+          </summary>
+          <div className="px-1 pb-2 pt-2"><OpenInviteForm compact /></div>
+        </details>
+        <WebPush compact />
+        <details className="mt-1 rounded-2xl">
+          <summary className="cursor-pointer list-none rounded-2xl px-3 py-2 text-sm font-medium text-navy hover:bg-background [&::-webkit-details-marker]:hidden">
+            {roleTitle(language, profile.activeRole)}
+          </summary>
+          <RoleSwitch profile={profile} language={language} copy={copy} />
+        </details>
+        <SignOutLink className="mt-1 block w-full rounded-2xl px-3 py-2 text-left text-sm font-medium text-muted hover:bg-background hover:text-navy" label={copy.signOut} />
       </div>
     </aside>
   );
@@ -188,7 +198,7 @@ function tabLabel(href: string, role: PortalRole, copy: PortalCopy) {
 function RoleSwitch({ profile, language, copy }: { profile: PortalProfile; language: string; copy: PortalCopy }) {
   const roles: PortalRole[] = ["OWNER", "TENANT", "MANAGER"];
   return (
-    <form action={switchRole} className="mt-3 grid gap-1">
+    <form action={switchRole} className="mt-1 grid gap-1 px-1 pb-1">
       {roles.map((role) => (
         <button
           key={role}

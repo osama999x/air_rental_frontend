@@ -57,7 +57,7 @@ export async function clearWebPush() {
   sessionStorage.removeItem(TOKEN_KEY);
 }
 
-export function WebPush() {
+export function WebPush({ compact = false }: { compact?: boolean }) {
   const [note, setNote] = useState("");
   const [hidden, setHidden] = useState(false);
 
@@ -74,17 +74,34 @@ export function WebPush() {
 
   if (hidden) return null;
 
+  const enable = () => {
+    registerToken()
+      .then((token) => setNote(token ? "Notifications are on." : "Notifications were not enabled."))
+      .catch(() => setNote("Notifications were not enabled."));
+  };
+
+  if (compact) {
+    return (
+      <div className="mt-1">
+        <button
+          type="button"
+          className="w-full rounded-2xl px-3 py-2 text-left text-sm font-medium text-navy hover:bg-background"
+          onClick={enable}
+        >
+          <Phrase text="Enable notifications" />
+        </button>
+        {note ? <p className="px-3 text-xs text-muted"><Phrase text={note} /></p> : null}
+      </div>
+    );
+  }
+
   return (
     <div className="mb-3 rounded-2xl bg-card px-3 py-3">
       <p className="text-xs text-muted"><Phrase text="Turn on browser notifications for chat and rent alerts." /></p>
       <button
         type="button"
         className="mt-2 text-sm font-semibold text-accent-ink"
-        onClick={() => {
-          registerToken()
-            .then((token) => setNote(token ? "Notifications are on." : "Notifications were not enabled."))
-            .catch(() => setNote("Notifications were not enabled."));
-        }}
+        onClick={enable}
       >
         <Phrase text="Enable notifications" />
       </button>
