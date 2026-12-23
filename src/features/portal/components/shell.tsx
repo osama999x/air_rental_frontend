@@ -10,6 +10,7 @@ import { PortalIcon } from "@/features/portal/components/icons";
 import { ProfilePhoto } from "@/features/portal/components/loader";
 import { linksFor, tabs } from "@/features/portal/nav";
 import { FormLanguage } from "@/features/portal/components/phrase";
+import { SignOutLink, WebPush } from "@/features/portal/components/web-push";
 import { linkText, portalCopy, roleTitle, type PortalCopy } from "@/features/portal/portal-copy";
 import type { PortalProfile, PortalRole } from "@/features/portal/types";
 
@@ -78,10 +79,9 @@ function Sidebar({ profile, language, copy, avatarSrc }: { profile: PortalProfil
       </nav>
       <div className="border-t border-line px-3 py-4">
         <div className="mb-3"><OpenInviteForm compact /></div>
+        <WebPush />
         <RoleSwitch profile={profile} language={language} copy={copy} />
-        <a href="/portal/session/logout" className="mt-3 block w-full rounded-2xl px-3 py-2 text-left text-sm font-medium text-muted hover:bg-background hover:text-navy">
-          {copy.signOut}
-        </a>
+        <SignOutLink className="mt-3 block w-full rounded-2xl px-3 py-2 text-left text-sm font-medium text-muted hover:bg-background hover:text-navy" label={copy.signOut} />
       </div>
     </aside>
   );

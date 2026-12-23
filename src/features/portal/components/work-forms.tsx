@@ -703,8 +703,9 @@ export function ChatForm({ threadId }: { threadId: string }) {
       <input type="hidden" name="threadId" value={threadId} />
       <Notice message={state.message} />
       <Field label="Message">
-        <input name="body" required className={fieldClass} />
+        <input name="body" className={fieldClass} />
       </Field>
+      <FilePicker name="file" accept=".jpg,.jpeg,.png,.webp,.heic,.mp4,.mov,.3gp,.webm,.pdf,.doc,.docx,.xls,.xlsx,.txt,image/jpeg,image/png,image/webp,application/pdf,text/plain" />
       <Button type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send"}
       </Button>

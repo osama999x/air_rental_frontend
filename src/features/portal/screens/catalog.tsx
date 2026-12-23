@@ -27,6 +27,7 @@ import { PortalIcon } from "@/features/portal/components/icons";
 import { linksFor } from "@/features/portal/nav";
 import { linkText, portalCopy } from "@/features/portal/portal-copy";
 import { OpenInviteForm } from "@/features/portal/components/invite-tools";
+import { SignOutLink, WebPush } from "@/features/portal/components/web-push";
 import { readOnboarding, readPortalProfile } from "@/features/portal/session";
 import type { NamedRecord, PortalProfile } from "@/features/portal/types";
 import {
@@ -912,31 +913,52 @@ export async function AccountsScreen() {
 }
 
 export async function ChatScreen() {
+  await connection();
   const copy = portalCopy((await readOnboarding()).language);
   const tenancies = await portalCall<unknown>("/tenancies");
-  const first = asList<NamedRecord>(tenancies.ok ? tenancies.data : [])[0];
-  const thread = first ? await portalCall<NamedRecord>(`/chat/tenancies/${first.id}`) : null;
-  const threadId = thread && thread.ok ? String((thread.data.id ?? (thread.data as { thread?: { id?: string } }).thread?.id) ?? "") : "";
-  const messages = threadId ? await portalCall<unknown>(`/chat/threads/${threadId}/messages`) : null;
+  const rows = asList<NamedRecord>(tenancies.ok ? tenancies.data : []);
+  const chats = [];
+  for (const tenancy of rows) {
+    const thread = await portalCall<NamedRecord>(`/chat/tenancies/${tenancy.id}`);
+    const threadId = thread.ok ? String((thread.data.id ?? (thread.data as { thread?: { id?: string } }).thread?.id) ?? "") : "";
+    const messages = threadId ? await portalCall<unknown>(`/chat/threads/${threadId}/messages`) : null;
+    chats.push({ tenancy, thread, threadId, messages });
+  }
   return (
     <Screen>
       <PageTitle kicker="CHAT" title={copy.links["/portal/chat"].label} />
       {!tenancies.ok ? <Notice message={tenancies.message} /> : null}
-      {thread && !thread.ok ? <Notice message={thread.message} /> : null}
-      {!first ? <EmptyState title="No tenancy chat" body="Chat opens once a tenancy exists." /> : null}
-      <ul className="grid gap-2">
-        {asList<NamedRecord>(messages && messages.ok ? messages.data : []).map((message) => (
-          <li key={message.id} className="rounded-2xl bg-card px-4 py-3 text-sm text-navy">
-            <p>{String(message.body ?? message.id)}</p>
-            <div className="mt-2 flex gap-3 text-xs font-semibold">
-              <form action={markChatRead}><input type="hidden" name="id" value={message.id} /><button className="text-accent-ink">Mark read</button></form>
-              <form action={deleteChatMessage}><input type="hidden" name="id" value={message.id} /><button className="text-notice-err">Delete</button></form>
-            </div>
-            <ChatEditForm id={message.id} body={String(message.body ?? "")} />
-          </li>
+      {!rows.length ? <EmptyState title="No tenancy chat" body="Chat opens once a tenancy exists." /> : null}
+      <div className="grid gap-6">
+        {chats.map(({ tenancy, thread, threadId, messages }) => (
+          <section key={tenancy.id} className="grid gap-3">
+            <h2 className="text-base font-semibold text-navy">{String(tenancy.propertyName ?? tenancy.visibleCode ?? tenancy.id)}</h2>
+            {thread && !thread.ok ? <Notice message={thread.message} /> : null}
+            <ul className="grid gap-2">
+              {asList<NamedRecord>(messages && messages.ok ? messages.data : []).slice().reverse().map((message) => {
+                const attachment = message.attachment && typeof message.attachment === "object" ? message.attachment as { originalName?: string } : null;
+                return (
+                  <li key={message.id} className="rounded-2xl bg-card px-4 py-3 text-sm text-navy">
+                    {message.body ? <p>{String(message.body)}</p> : null}
+                    {attachment ? (
+                      <a className="mt-1 inline-flex text-sm font-semibold text-accent-ink" href={`/portal/files/chat/messages/${message.id}/attachment`}>
+                        {String(attachment.originalName || "Attachment")}
+                      </a>
+                    ) : null}
+                    {!message.body && !attachment ? <p>{message.id}</p> : null}
+                    <div className="mt-2 flex gap-3 text-xs font-semibold">
+                      <form action={markChatRead}><input type="hidden" name="id" value={message.id} /><button className="text-accent-ink">Mark read</button></form>
+                      <form action={deleteChatMessage}><input type="hidden" name="id" value={message.id} /><button className="text-notice-err">Delete</button></form>
+                    </div>
+                    <ChatEditForm id={message.id} body={String(message.body ?? "")} />
+                  </li>
+                );
+              })}
+            </ul>
+            {threadId ? <ChatForm threadId={threadId} /> : null}
+          </section>
         ))}
-      </ul>
-      {threadId ? <ChatForm threadId={threadId} /> : null}
+      </div>
     </Screen>
   );
 }
@@ -966,6 +988,7 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
   return (
     <Screen>
       <PageTitle title={copy.links["/portal/settings"].label} />
+      <WebPush />
       <h2 className="mb-3 text-lg font-semibold text-navy"><Phrase text="Theme" /></h2>
       <div className="mb-6">
         <ThemeChoiceControl />
@@ -1001,9 +1024,7 @@ export async function SettingsScreen({ profile }: { profile: PortalProfile }) {
       <form action={logoutAll} className="mt-4">
         <button className="h-11 rounded-full border border-line bg-card px-5 text-sm font-medium text-navy"><Phrase text="Sign out of every device" /></button>
       </form>
-      <a href="/portal/session/logout" className="mt-3 inline-flex h-11 items-center rounded-full border border-line bg-card px-5 text-sm font-medium text-navy">
-        <Phrase text="Sign out" />
-      </a>
+      <SignOutLink className="mt-3 inline-flex h-11 items-center rounded-full border border-line bg-card px-5 text-sm font-medium text-navy" label="Sign out" />
       <DeactivateForm />
     </Screen>
   );
@@ -1256,12 +1277,14 @@ export async function DepositScreen() {
 }
 
 export async function NotificationsScreen() {
+  await connection();
   const copy = portalCopy((await readOnboarding()).language);
   const result = await portalCall<unknown>("/notifications");
   const rows = asList<NamedRecord>(result.ok ? result.data : []);
   return (
     <Screen>
       <PageTitle kicker="ALERTS" title={copy.links["/portal/notifications"].label} />
+      <WebPush />
       {!result.ok ? <Notice message={result.message} /> : null}
       {rows.length ? (
         <ul className="grid gap-3">
@@ -1269,6 +1292,8 @@ export async function NotificationsScreen() {
             <li key={row.id} className="rounded-[22px] bg-card px-4 py-4">
               <p className="font-semibold text-navy">{String(row.title ?? "Alert")}</p>
               <p className="mt-1 text-sm text-muted">{String(row.body ?? "")}</p>
+              {row.chatId ? <Link href="/portal/chat" className="mt-2 inline-flex text-sm font-semibold text-accent-ink">Open chat</Link> : null}
+              {row.rentRecordId ? <Link href={`/portal/rent/${String(row.rentRecordId)}`} className="mt-2 inline-flex text-sm font-semibold text-accent-ink">Open rent</Link> : null}
               {row.readAt ? null : (
                 <form action={markNotificationRead} className="mt-2">
                   <input type="hidden" name="id" value={row.id} />

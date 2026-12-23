@@ -545,9 +545,16 @@ export async function transitionRepair(formData: FormData) {
 
 export async function sendChat(_previous: FormState, formData: FormData): Promise<FormState> {
   const threadId = text(formData, "threadId");
+  const body = text(formData, "body");
+  const file = formData.get("file");
+  const hasFile = file instanceof File && file.size > 0;
+  if (!body && !hasFile) return { status: "error", message: "Write a message or choose a file." };
+  const payload = new FormData();
+  if (body) payload.set("body", body);
+  if (hasFile) payload.set("file", file);
   const result = await portalCall(`/chat/threads/${threadId}/messages`, {
     method: "POST",
-    body: { body: text(formData, "body") },
+    form: payload,
   });
   if (!result.ok) return { status: "error", message: result.message };
   revalidatePath("/portal/chat");

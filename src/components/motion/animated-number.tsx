@@ -38,34 +38,16 @@ function useCountUp(ref: RefObject<HTMLSpanElement | null>, value: number, reduc
 
   useEffect(() => {
     if (reduce || !Number.isFinite(value)) return;
-    const host = ref.current;
     let frame = 0;
-    let observer: IntersectionObserver | null = null;
-    const start = () => {
-      const began = performance.now();
-      const tick = (now: number) => {
-        const progress = Math.min(1, (now - began) / 700);
-        const eased = 1 - (1 - progress) ** 3;
-        setShown(Math.round(value * eased));
-        if (progress < 1) frame = window.requestAnimationFrame(tick);
-      };
-      frame = window.requestAnimationFrame(tick);
+    const began = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - began) / 700);
+      const eased = 1 - (1 - progress) ** 3;
+      setShown(Math.round(value * eased));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
     };
-    if (!host || typeof IntersectionObserver === "undefined") {
-      start();
-    } else {
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry?.isIntersecting) return;
-          observer?.disconnect();
-          start();
-        },
-        { threshold: 0.4 },
-      );
-      observer.observe(host);
-    }
+    frame = window.requestAnimationFrame(tick);
     return () => {
-      observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
     };
   }, [reduce, ref, value]);
