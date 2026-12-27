@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { signOutAdmin } from "@/features/admin/actions";
 import { adminNav } from "@/features/admin/nav";
@@ -26,9 +27,7 @@ export function AdminShell({
     <div className="admin-shell flex min-h-full flex-1 flex-col lg:flex-row">
       <aside className="bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:shadow-[8px_0_30px_rgba(18,48,92,0.04)]">
         <div className="px-5 pt-6 pb-4">
-          <Link href="/admin" className="text-lg font-bold tracking-[0.18em] text-navy">
-            AIR RENTAL
-          </Link>
+          <BrandMark href="/admin" />
           <p className="mt-1 text-xs text-muted">Admin</p>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-4">

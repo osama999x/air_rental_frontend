@@ -46,8 +46,8 @@ export async function portalCall<T>(path: string, options: CallOptions = {}): Pr
       ok: false,
       status: 0,
       message: timedOut
-        ? "The Air Rental API took too long to answer. Try again."
-        : "The Air Rental API is unreachable. Start it on port 3009, or set API_URL.",
+        ? "The Rentencil API took too long to answer. Try again."
+        : "The Rentencil API is unreachable. Start it on port 3009, or set API_URL.",
     };
   }
 

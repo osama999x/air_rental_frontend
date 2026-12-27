@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+// Keep the current package until the Rentencil SHA-256 fingerprints arrive.
+// com.rent.rentencil cannot be added here without those fingerprints.
 const body = [
   {
     relation: ["delegate_permission/common.handle_all_urls"],

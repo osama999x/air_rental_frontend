@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
+import { BrandLockup, BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -41,7 +42,9 @@ export function AuthFrame({
       <aside className="portal-auth-panel">
         <PanelDepth />
         <div className="relative z-[1]">
-          <p className="text-xs font-semibold tracking-[0.2em] text-white/80">AIR RENTAL</p>
+          <div className="inline-flex rounded-[28px] bg-white px-5 py-4 shadow-[0_16px_40px_rgba(8,20,40,0.18)]">
+            <BrandLockup className="h-28 w-auto" />
+          </div>
           <h2 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">{text.panelTitle}</h2>
           <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">{text.panelBody}</p>
         </div>
@@ -56,7 +59,9 @@ export function AuthFrame({
       <section className="portal-auth-main">
         <div className="portal-auth-card rise-in">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-xs font-semibold tracking-[0.18em] text-accent-ink lg:hidden">AIR RENTAL</p>
+            <div className="lg:hidden">
+              <BrandMark href="/portal" compact />
+            </div>
             <ThemeToggle className="ms-auto" />
           </div>
           <StepProgress step={step} />

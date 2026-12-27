@@ -1,4 +1,4 @@
-# Air Rental
+# Rentencil
 
 Customer frontend for daily air-conditioner rental. Next.js App Router, with Cache Components enabled.
 

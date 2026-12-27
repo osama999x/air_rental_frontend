@@ -14,13 +14,13 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload.notification?.title || "Air Rental";
+  const title = payload.notification?.title || "Rentencil";
   const body = payload.notification?.body || "";
   const data = payload.data || {};
   self.registration.showNotification(title, {
     body,
     data,
-    icon: "/globe.svg",
+    icon: "/brand/rentencil-mark.png",
   });
 });
 

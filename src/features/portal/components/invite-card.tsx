@@ -71,7 +71,7 @@ export function InviteCard({
             <OwnerMark name={owner} photoUrl={invite.invitedByPhotoUrl} />
             <p className="mt-4 text-base font-semibold text-navy">{owner}</p>
             <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted">
-              Has invited you to join a property on Air Rental as a tenant
+              Has invited you to join a property on Rentencil as a tenant
             </p>
             <PropertyRow name={property} code={invite.propertyCode} photoUrl={invite.propertyPhotoUrl} />
             <button

@@ -92,7 +92,7 @@ const en: AuthCopy = {
   haveAccount: "I already have an account",
   languageTitle: "Choose a language",
   languageLede: "The next screens follow this choice. You can change it later in settings.",
-  roleTitle: "How will you use Air Rental?",
+  roleTitle: "How will you use Rentencil?",
   roleLede: "One login can hold more than one role. Internal admin is a separate sign-in.",
   roles: {
     OWNER: { title: "Landlord / Owner", body: "List properties, invite tenants, and follow rent, bills, and repairs." },
@@ -237,7 +237,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "Mera account pehle se hai",
     languageTitle: "Zaban muntakhab karein",
     languageLede: "Agli screens isi zaban mein hongi. Baad mein settings mein badal sakte hain.",
-    roleTitle: "Aap Air Rental kaise istemal karenge?",
+    roleTitle: "Aap Rentencil kaise istemal karenge?",
     roleLede: "Ek login mein ek se zyada kirdar ho sakte hain. Andaruni admin alag sign-in hai.",
     roles: {
       OWNER: { title: "Malik", body: "Properties shamil karein, kirayedar ko invite karein, aur kiraya, bill aur marammat dekhein." },
@@ -379,7 +379,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "मेरा खाता पहले से है",
     languageTitle: "भाषा चुनें",
     languageLede: "अगली स्क्रीन इसी भाषा में होंगी। बाद में सेटिंग्स में बदल सकते हैं।",
-    roleTitle: "आप Air Rental कैसे इस्तेमाल करेंगे?",
+    roleTitle: "आप Rentencil कैसे इस्तेमाल करेंगे?",
     roleLede: "एक लॉगिन में एक से अधिक भूमिका हो सकती है। आंतरिक एडमिन अलग साइन-इन है।",
     roles: {
       OWNER: { title: "मालिक", body: "संपत्ति जोड़ें, किरायेदार को आमंत्रित करें, और किराया, बिल व मरम्मत देखें।" },
@@ -450,7 +450,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "Ya tengo una cuenta",
     languageTitle: "Elige un idioma",
     languageLede: "Las siguientes pantallas usan esta elección. Puedes cambiarla después en ajustes.",
-    roleTitle: "¿Cómo vas a usar Air Rental?",
+    roleTitle: "¿Cómo vas a usar Rentencil?",
     roleLede: "Un acceso puede tener más de un rol. El administrador interno entra aparte.",
     roles: {
       OWNER: { title: "Propietario", body: "Publica propiedades, invita inquilinos y sigue el alquiler, las facturas y las reparaciones." },
@@ -521,7 +521,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "J’ai déjà un compte",
     languageTitle: "Choisissez une langue",
     languageLede: "Les écrans suivants suivent ce choix. Vous pourrez le changer dans les réglages.",
-    roleTitle: "Comment allez-vous utiliser Air Rental ?",
+    roleTitle: "Comment allez-vous utiliser Rentencil ?",
     roleLede: "Une connexion peut avoir plusieurs rôles. L’admin interne se connecte à part.",
     roles: {
       OWNER: { title: "Propriétaire", body: "Ajoutez des biens, invitez un locataire et suivez le loyer, les factures et les réparations." },
@@ -592,7 +592,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "Já tenho uma conta",
     languageTitle: "Escolha um idioma",
     languageLede: "Os ecrãs seguintes seguem esta escolha. Pode mudá-la depois nas definições.",
-    roleTitle: "Como vai usar o Air Rental?",
+    roleTitle: "Como vai usar o Rentencil?",
     roleLede: "Um acesso pode ter mais do que um papel. O administrador interno entra à parte.",
     roles: {
       OWNER: { title: "Proprietário", body: "Publique imóveis, convide inquilinos e acompanhe a renda, as contas e as reparações." },
@@ -663,7 +663,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "У меня уже есть аккаунт",
     languageTitle: "Выберите язык",
     languageLede: "Дальше экраны будут на этом языке. Позже его можно сменить в настройках.",
-    roleTitle: "Как вы будете пользоваться Air Rental?",
+    roleTitle: "Как вы будете пользоваться Rentencil?",
     roleLede: "Один вход может иметь несколько ролей. Внутренний администратор входит отдельно.",
     roles: {
       OWNER: { title: "Собственник", body: "Добавляйте объекты, приглашайте арендатора и следите за арендой, счетами и ремонтом." },
@@ -734,7 +734,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "我已有账户",
     languageTitle: "选择语言",
     languageLede: "接下来的页面会使用这个语言。以后可以在设置里更改。",
-    roleTitle: "你将如何使用 Air Rental？",
+    roleTitle: "你将如何使用 Rentencil？",
     roleLede: "一个登录可以有多个角色。内部管理员是单独的登录。",
     roles: {
       OWNER: { title: "业主", body: "添加房产、邀请租客，并跟进租金、账单和维修。" },
@@ -805,7 +805,7 @@ const packs: Record<string, AuthCopy> = {
     haveAccount: "আমার অ্যাকাউন্ট আছে",
     languageTitle: "একটি ভাষা বেছে নিন",
     languageLede: "পরের পাতাগুলো এই ভাষায় হবে। পরে সেটিংসে বদলাতে পারবেন।",
-    roleTitle: "আপনি Air Rental কীভাবে ব্যবহার করবেন?",
+    roleTitle: "আপনি Rentencil কীভাবে ব্যবহার করবেন?",
     roleLede: "একটি লগইনে একাধিক ভূমিকা থাকতে পারে। অভ্যন্তরীণ অ্যাডমিন আলাদা সাইন-ইন।",
     roles: {
       OWNER: { title: "মালিক", body: "সম্পত্তি যোগ করুন, ভাড়াটিয়াকে আমন্ত্রণ জানান, এবং ভাড়া, বিল ও মেরামত দেখুন।" },

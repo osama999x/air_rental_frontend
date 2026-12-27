@@ -43,7 +43,7 @@ async function registerTokenOnce() {
   if (!response.ok) return null;
   sessionStorage.setItem(TOKEN_KEY, token);
   onMessage(messaging, (payload) => {
-    const title = payload.notification?.title || "Air Rental";
+    const title = payload.notification?.title || "Rentencil";
     const body = payload.notification?.body || "";
     if (Notification.permission === "granted") new Notification(title, { body });
   });

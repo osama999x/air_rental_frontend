@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { switchRole } from "@/features/portal/actions";
 import { OpenInviteForm } from "@/features/portal/components/invite-tools";
@@ -47,9 +48,7 @@ function Sidebar({ profile, language, copy, avatarSrc }: { profile: PortalProfil
   return (
     <aside className="portal-sidebar">
       <div className="px-5 pt-6 pb-4">
-        <Link href="/portal/home" className="text-sm font-bold tracking-[0.18em] text-navy">
-          AIR RENTAL
-        </Link>
+        <BrandMark href="/portal/home" />
         <div className="mt-4 flex items-center gap-3">
           <ProfilePhoto name={`${profile.firstName} ${profile.lastName}`} src={avatarSrc} />
           <div className="min-w-0 flex-1">
@@ -101,9 +100,7 @@ function MobileBar({ profile, language, copy, avatarSrc }: { profile: PortalProf
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-raised/95 px-4 py-3 backdrop-blur lg:hidden">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/portal/home" className="text-xs font-bold tracking-[0.16em] text-navy">
-          AIR RENTAL
-        </Link>
+        <BrandMark href="/portal/home" compact />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <details className="relative">

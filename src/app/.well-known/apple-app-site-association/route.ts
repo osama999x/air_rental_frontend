@@ -6,7 +6,7 @@ const body = {
   applinks: {
     details: [
       {
-        appIDs: [`${teamId}.com.air.air_rental`],
+        appIDs: [`${teamId}.com.rent.rentencil`, `${teamId}.com.air.air_rental`],
         components: [{ "/": "/portal/invite/*" }],
       },
     ],

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { BrandLockup, BrandMark } from "@/components/brand/brand-mark";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { submitAdminLogin } from "@/features/admin/actions";
@@ -15,7 +16,9 @@ export function LoginForm({ expired }: { expired: boolean }) {
     <div className="portal-auth admin-shell">
       <aside className="portal-auth-panel">
         <div>
-          <p className="text-xs font-semibold tracking-[0.2em] text-white/80">AIR RENTAL</p>
+          <div className="inline-flex rounded-[28px] bg-white px-5 py-4 shadow-[0_16px_40px_rgba(8,20,40,0.18)]">
+            <BrandLockup className="h-28 w-auto" />
+          </div>
           <h2 className="mt-6 max-w-md text-4xl font-semibold tracking-tight">Operator console</h2>
           <p className="mt-4 max-w-sm text-sm leading-6 text-white/80">
             Platform staff review users, properties, subscriptions, and support. Owner and tenant accounts stay on the portal.
@@ -25,7 +28,7 @@ export function LoginForm({ expired }: { expired: boolean }) {
       <section className="portal-auth-main">
       <div className="admin-card w-full max-w-md p-6 sm:p-8">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-bold tracking-[0.18em] text-navy">AIR RENTAL</p>
+          <BrandMark href="/admin/login" compact />
           <ThemeToggle />
         </div>
         <h1 className="mt-3 text-2xl font-semibold tracking-tight text-navy">Admin sign in</h1>

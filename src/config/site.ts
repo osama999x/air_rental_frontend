@@ -1,5 +1,5 @@
 export const site = {
-  name: "Air Rental",
+  name: "Rentencil",
   description:
     "Owners, tenants, and managers run a property tenancy together: the agreement, monthly rent, bills, and maintenance.",
   serviceAreas: ["Karachi", "Lahore", "Islamabad", "Rawalpindi"],
