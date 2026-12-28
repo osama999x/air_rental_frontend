@@ -147,7 +147,7 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
       ) : (
         <EmptyState
           title={rentStatus ? "No properties in that rent status" : "No properties yet"}
-          body={rentStatus ? "A property appears here when one of its rent records is due or overdue." : "Add a house, apartment, shop, or office. The visible code, such as APT-1, is assigned when it is saved."}
+          body={rentStatus ? "A property appears here when one of its rent records is due or overdue." : "Add a house, apartment, shop, or office. The visible code, such as R-1000, is assigned when it is saved."}
           href={rentStatus ? undefined : "/portal/properties/new"}
           label={rentStatus ? undefined : copy.addProperty}
         />
@@ -158,11 +158,12 @@ export async function PropertiesScreen({ rentStatus }: { rentStatus?: string }) 
 
 export async function NewPropertyScreen() {
   const copy = portalCopy((await readOnboarding()).language);
-  const [countries, units, currencies, organizations] = await Promise.all([
+  const [countries, units, currencies, organizations, nextCode] = await Promise.all([
     portalCall<unknown>("/countries", { auth: false }),
     portalCall<unknown>("/measurement-units"),
     portalCall<unknown>("/currencies"),
     portalCall<unknown>("/organizations"),
+    portalCall<{ visibleCode?: string; estimate?: boolean }>("/properties/next-code"),
   ]);
   const countryRows = asList<NamedRecord>(countries.ok ? countries.data : []);
   const pakistan = countryRows.find(
@@ -177,6 +178,7 @@ export async function NewPropertyScreen() {
       <PageTitle kicker="STEP 1 OF 3" title={copy.addProperty} />
       <p className="mb-4 text-sm leading-6 text-muted">
         Choose the type, then the country, city, and local size. The permanent id stays hidden. The visible code is generated for you.
+        {nextCode.ok && nextCode.data.visibleCode ? ` The next code is estimated as ${nextCode.data.visibleCode}. The saved property gets the code from the create response.` : ""}
       </p>
       {!countries.ok ? <Notice message={countries.message} /> : null}
       <PropertyForm
