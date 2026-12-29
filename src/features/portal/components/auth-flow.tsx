@@ -203,26 +203,27 @@ export function SignupForm({ copy, invite }: { copy: AuthCopy; invite?: string }
   const login = invite ? `/portal/login?invite=${encodeURIComponent(invite)}` : "/portal/login";
   return (
     <div className="grid gap-4">
+      <BusyOverlay show={pending} label={copy.creating} />
       <GoogleSignIn copy={copy} invite={invite} />
       <form action={action} className="grid gap-4">
         {invite ? <input type="hidden" name="invite" value={invite} /> : null}
         <Notice message={state.message} />
         <div className="name-grid">
           <Field label={copy.firstName}>
-            <input name="firstName" required className={fieldClass} />
+            <input name="firstName" required disabled={pending} className={fieldClass} />
           </Field>
           <Field label={copy.lastName}>
-            <input name="lastName" required className={fieldClass} />
+            <input name="lastName" required disabled={pending} className={fieldClass} />
           </Field>
         </div>
         <Field label={copy.email}>
-          <input name="email" type="email" required className={fieldClass} />
+          <input name="email" type="email" required disabled={pending} className={fieldClass} />
         </Field>
         <Field label={copy.phone}>
-          <input name="phone" className={fieldClass} />
+          <input name="phone" disabled={pending} className={fieldClass} />
         </Field>
         <Field label={copy.password}>
-          <input name="password" type="password" minLength={10} required className={fieldClass} />
+          <input name="password" type="password" minLength={10} required disabled={pending} className={fieldClass} />
         </Field>
         <Button type="submit" disabled={pending}>
           {pending ? copy.creating : copy.createAccount}
